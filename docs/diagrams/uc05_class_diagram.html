@@ -1,193 +1,337 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<title>UC05 – Class Diagram: Learning Support</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; background: #f0ede8; padding: 24px 16px; }
-  h1   { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 4px; color: #111; }
-  .sub { text-align: center; font-size: 12px; color: #666; margin-bottom: 20px; }
-  svg  { display: block; margin: 0 auto; background: #fff;
-         border: 1.5px solid #999; box-shadow: 3px 3px 10px rgba(0,0,0,.15); }
-  .legend {
-    width: 1080px; margin: 14px auto 0;
-    display: flex; gap: 22px; flex-wrap: wrap;
-    font-size: 11px; color: #444;
-    font-family: 'Times New Roman', Times, serif;
-    border-top: 1px solid #bbb; padding-top: 10px;
-  }
-  .legend b { color: #111; }
-</style>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UC05 – Class Diagram: Learning Support — EMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="assets/css/diagram-theme.css"/>
+  <link rel="stylesheet" href="assets/css/diagram-layout.css"/>
 </head>
 <body>
-
-<h1>Class Diagram — UC05: Learning Support</h1>
-<p class="sub">Refactored: Stateless Controller & Boundary Actors</p>
-
-<!--
-  TeacherView      «boundary» nA=0, nM=5  → 160
-  StudentView      «boundary» nA=0, nM=5  → 160
-  LearningSupport  «control»  nA=0, nM=10 → 245
-  Assignment       «entity»   nA=8, nM=3  → 245
-  Document         «entity»   nA=7, nM=2  → 211
-  AssignmentReport «entity»   nA=7, nM=2  → 211
-  Class            «entity»   nA=5, nM=3  → 194
-
-  TeacherView      : (20, 20)
-  StudentView      : (20, 200)
-  LearningSupport  : (250, 40)
-  Assignment       : (550, 20)
-  Document         : (550, 280)
-  AssignmentReport : (790, 20)
-  Class            : (790, 280)
--->
-<svg width="1020" height="520" xmlns="http://www.w3.org/2000/svg"
-     font-family="'Times New Roman', Times, serif">
-<defs>
-  <marker id="mf" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto">
-    <polyline points="0,0 10,4.5 0,9" fill="none" stroke="#333" stroke-width="1.4"/>
-  </marker>
-  <marker id="md" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto">
-    <polyline points="0,0 10,4.5 0,9" fill="none" stroke="#333" stroke-width="1.4"/>
-  </marker>
-</defs>
-
-<!-- ════ 1. TEACHERVIEW «boundary» ════ -->
-<rect x="20" y="20" width="200" height="160" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="20" y1="62" x2="220" y2="62" stroke="#333" stroke-width="1.5"/>
-<line x1="20" y1="79" x2="220" y2="79" stroke="#333" stroke-width="1.5"/>
-<text x="120" y="35" font-size="10.5" font-style="italic" text-anchor="middle">«boundary»</text>
-<text x="120" y="52" font-size="13" font-weight="bold" text-anchor="middle">TeacherView</text>
-<text x="26" y="104" font-size="11">+ uploadDocument() : void</text>
-<text x="26" y="121" font-size="11">+ listDocuments() : void</text>
-<text x="26" y="138" font-size="11">+ deleteDocument() : void</text>
-<text x="26" y="155" font-size="11">+ manageAssignments() : void</text>
-<text x="26" y="172" font-size="11">+ checkReports() : void</text>
-
-<!-- ════ 2. STUDENTVIEW «boundary» ════ -->
-<rect x="20" y="200" width="200" height="160" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="20" y1="242" x2="220" y2="242" stroke="#333" stroke-width="1.5"/>
-<line x1="20" y1="259" x2="220" y2="259" stroke="#333" stroke-width="1.5"/>
-<text x="120" y="215" font-size="10.5" font-style="italic" text-anchor="middle">«boundary»</text>
-<text x="120" y="232" font-size="13" font-weight="bold" text-anchor="middle">StudentView</text>
-<text x="26" y="284" font-size="11">+ viewDocuments() : void</text>
-<text x="26" y="301" font-size="11">+ downloadDocument() : void</text>
-<text x="26" y="318" font-size="11">+ viewAssignments() : void</text>
-<text x="26" y="335" font-size="11">+ submitAssignment() : void</text>
-<text x="26" y="352" font-size="11">+ viewGrades() : void</text>
-
-<!-- ════ 3. LEARNINGSUPPORT «control» ════ -->
-<rect x="250" y="40" width="270" height="245" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="250" y1="82" x2="520" y2="82" stroke="#333" stroke-width="1.5"/>
-<line x1="250" y1="99" x2="520" y2="99" stroke="#333" stroke-width="1.5"/>
-<text x="385" y="55" font-size="10.5" font-style="italic" text-anchor="middle">«control»</text>
-<text x="385" y="72" font-size="13" font-weight="bold" text-anchor="middle">LearningSupport</text>
-<text x="256" y="124" font-size="11">+ listDocuments() : List</text>
-<text x="256" y="141" font-size="11">+ uploadDocument() : Document</text>
-<text x="256" y="158" font-size="11">+ deleteDocument() : void</text>
-<text x="256" y="175" font-size="11">+ downloadDocument() : File</text>
-<text x="256" y="192" font-size="11">+ listAssignments() : List</text>
-<text x="256" y="209" font-size="11">+ createAssignment() : Assignment</text>
-<text x="256" y="226" font-size="11">+ submitAssignment() : Report</text>
-<text x="256" y="243" font-size="11">+ gradeSubmission() : void</text>
-<text x="256" y="260" font-size="11">+ getReports() : List</text>
-<text x="256" y="277" font-size="11">+ getStudentList() : List</text>
-
-<!-- ════ 4. ASSIGNMENT «entity» ════ -->
-<rect x="550" y="20" width="210" height="245" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="550" y1="62" x2="760" y2="62" stroke="#333" stroke-width="1.5"/>
-<line x1="550" y1="206" x2="760" y2="206" stroke="#333" stroke-width="1.5"/>
-<text x="655" y="35" font-size="10.5" font-style="italic" text-anchor="middle">«entity»</text>
-<text x="655" y="52" font-size="13" font-weight="bold" text-anchor="middle">Assignment</text>
-<text x="556" y="79" font-size="11">+ assignmentID : String</text>
-<text x="556" y="96" font-size="11">+ assignmentName : String</text>
-<text x="556" y="113" font-size="11">+ deadline : DateTime</text>
-<text x="556" y="130" font-size="11">+ classID : String</text>
-<text x="556" y="147" font-size="11">+ courseID : String</text>
-<text x="556" y="164" font-size="11">+ teacherID : String</text>
-<text x="556" y="181" font-size="11">+ semester : String</text>
-<text x="556" y="198" font-size="11">+ linkURL : String</text>
-<text x="556" y="223" font-size="11">+ validate() : Boolean</text>
-<text x="556" y="240" font-size="11">+ isOverdue() : Boolean</text>
-<text x="556" y="257" font-size="11">+ getReports() : List</text>
-
-<!-- ════ 5. DOCUMENT «entity» ════ -->
-<rect x="550" y="280" width="210" height="211" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="550" y1="322" x2="760" y2="322" stroke="#333" stroke-width="1.5"/>
-<line x1="550" y1="449" x2="760" y2="449" stroke="#333" stroke-width="1.5"/>
-<text x="655" y="295" font-size="10.5" font-style="italic" text-anchor="middle">«entity»</text>
-<text x="655" y="312" font-size="13" font-weight="bold" text-anchor="middle">Document</text>
-<text x="556" y="339" font-size="11">+ docID : String</text>
-<text x="556" y="356" font-size="11">+ title : String</text>
-<text x="556" y="373" font-size="11">+ description : String</text>
-<text x="556" y="390" font-size="11">+ fileURL : String</text>
-<text x="556" y="407" font-size="11">+ uploadDate : DateTime</text>
-<text x="556" y="424" font-size="11">+ teacherID : String</text>
-<text x="556" y="441" font-size="11">+ classID : String</text>
-<text x="556" y="466" font-size="11">+ validate() : Boolean</text>
-<text x="556" y="483" font-size="11">+ isAccessibleBy() : Boolean</text>
-
-<!-- ════ 6. ASSIGNMENTREPORT «entity» ════ -->
-<rect x="790" y="20" width="200" height="211" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="790" y1="62" x2="990" y2="62" stroke="#333" stroke-width="1.5"/>
-<line x1="790" y1="189" x2="990" y2="189" stroke="#333" stroke-width="1.5"/>
-<text x="890" y="35" font-size="10.5" font-style="italic" text-anchor="middle">«entity»</text>
-<text x="890" y="52" font-size="13" font-weight="bold" text-anchor="middle">AssignmentReport</text>
-<text x="796" y="79" font-size="11">+ assignmentID : String</text>
-<text x="796" y="96" font-size="11">+ studentID : String</text>
-<text x="796" y="113" font-size="11">+ classID : String</text>
-<text x="796" y="130" font-size="11">+ submitDate : DateTime</text>
-<text x="796" y="147" font-size="11">+ linkURL : String</text>
-<text x="796" y="164" font-size="11">+ grade : Float</text>
-<text x="796" y="181" font-size="11">+ feedback : String</text>
-<text x="796" y="206" font-size="11">+ checkIsLate() : Boolean</text>
-<text x="796" y="223" font-size="11">+ getGradeStatus() : String</text>
-
-<!-- ════ 7. CLASS «entity» ════ -->
-<rect x="790" y="280" width="200" height="194" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="790" y1="322" x2="990" y2="322" stroke="#333" stroke-width="1.5"/>
-<line x1="790" y1="415" x2="990" y2="415" stroke="#333" stroke-width="1.5"/>
-<text x="890" y="295" font-size="10.5" font-style="italic" text-anchor="middle">«entity»</text>
-<text x="890" y="312" font-size="13" font-weight="bold" text-anchor="middle">Class</text>
-<text x="796" y="339" font-size="11">+ classID : String</text>
-<text x="796" y="356" font-size="11">+ courseID : String</text>
-<text x="796" y="373" font-size="11">+ semester : String</text>
-<text x="796" y="390" font-size="11">+ capacity : Integer</text>
-<text x="796" y="407" font-size="11">+ room : String</text>
-<text x="796" y="432" font-size="11">+ getAssignments() : List</text>
-<text x="796" y="449" font-size="11">+ getDocuments() : List</text>
-<text x="796" y="466" font-size="11">+ getEnrollments() : List</text>
-
-
-<!-- ════════════════════ ARROWS ════════════════════ -->
-
-<path d="M 220,100 H 235 V 100 H 250" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-<path d="M 220,240 H 235 V 240 H 250" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-
-<path d="M 520,100 H 535 V 100 H 550" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-<text x="523" y="96" font-size="10">1</text>
-<text x="535" y="96" font-size="10">0..*</text>
-
-<path d="M 520,240 H 535 V 310 H 550" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-
-<path d="M 760,120 H 790" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-
-<path d="M 760,350 H 790" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-
-<path d="M 760,200 H 775 V 300 H 790" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#mf)"/>
-
-<path d="M 520,160 H 535 V 380 H 790" fill="none" stroke="#333" stroke-width="1.3" stroke-dasharray="6,3" marker-end="url(#md)"/>
-
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="app-sidebar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <a class="brand-link" href="index_diagrams.html">
+      <span class="brand-mark">EMS</span>
+      <span>Education Management System</span>
+    </a>
+    <span class="topbar-divider"></span>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index_diagrams.html">System Design</a><span class="breadcrumb-sep">/</span><a href="uc05_class_diagram.html">UC05 — Learning Support</a><span class="breadcrumb-sep">/</span><span class="breadcrumb-current">Class Diagram</span></nav>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-btn" href="index_diagrams.html">← All Diagrams</a>
+  </div>
+</header>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div class="app-shell">
+<aside class="app-sidebar" id="app-sidebar" aria-label="System Design Navigation">
+  <div class="nav-group">
+    <div class="nav-group-label">Architecture Portal</div>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index_diagrams.html">Overview</a></li>
+      <li><a class="nav-link" href="package_diagram.html">Package Diagram</a></li>
+      <li><a class="nav-link" href="chapter5.html">Implementation (Ch. 5)</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Use Case Specifications</div>
+    <ul class="nav-list">
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc01_class_diagram.html"><span class="nav-uc-code">UC01</span><span>Account Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc01_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc02_class_diagram.html"><span class="nav-uc-code">UC02</span><span>Curriculum Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc02_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc03_class_diagram.html"><span class="nav-uc-code">UC03</span><span>Student Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc03_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc04_class_mgmt_diagram.html"><span class="nav-uc-code">UC04</span><span>Class Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc04_class_mgmt_diagram.html">Class Diagram (UC04.2)</a></li>
+          <li><a class="nav-sublink" href="uc04_class_diagram.html">Class Diagram — Assignment (UC04.1)</a></li>
+          <li><a class="nav-sublink" href="uc04_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc04_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link is-parent-active" href="uc05_class_diagram.html"><span class="nav-uc-code">UC05</span><span>Learning Support</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink is-active" href="uc05_class_diagram.html" aria-current="page">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</aside>
+  <main class="app-main">
+    <div class="content-inner">
+      <header class="doc-header">
+        <div class="doc-meta-row">
+          <span class="meta-badge primary">UC05 · Learning Support</span>
+          <span class="meta-badge teal">UML 2.x Class Diagram</span>
+        </div>
+        <h1 class="doc-title">UC05 — Learning Support: Class Diagram</h1>
+        <p class="doc-description">Mô hình lớp phân hệ Hỗ trợ Học tập: hợp nhất luồng chia sẻ tài liệu (Document) và quản lý bài tập – nộp bài – chấm điểm (Assignment, AssignmentReport) trong phạm vi từng lớp học (Class).</p>
+      </header>
+      <nav class="uc-tabs" aria-label="Related Use Case Diagrams">
+  <span class="uc-tabs-label">UC05 Views:</span>
+  <a class="uc-tab is-active" href="uc05_class_diagram.html" aria-current="page">Class Diagram</a>
+  <a class="uc-tab" href="uc05_sequence_diagram.html">Sequence Diagram</a>
+  <a class="uc-tab" href="uc05_state_machine.html">State Machine</a>
+</nav>
+      <section class="diagram-card" aria-label="Class Diagram — Learning Support">
+        <div class="diagram-toolbar">
+          <div class="toolbar-title-group">
+            <h2 class="diagram-heading">Class Diagram — Learning Support</h2>
+            <span class="diagram-submeta">7 Classes · 7 Directed Associations · 1 Dependency</span>
+          </div>
+          <div class="toolbar-controls" role="toolbar" aria-label="Diagram Controls">
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="zoom-out" title="Zoom Out">−</button>
+              <button class="tool-btn zoom-readout" type="button" data-action="zoom-reset" data-zoom-readout title="Reset Zoom (100%)">100%</button>
+              <button class="tool-btn" type="button" data-action="zoom-in" title="Zoom In">+</button>
+              <button class="tool-btn" type="button" data-action="zoom-fit" title="Fit to Viewport">Fit</button>
+            </div>
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="toggle-grid" aria-pressed="false" title="Toggle Engineering Grid">Grid</button>
+              <button class="tool-btn" type="button" data-action="fullscreen" title="Toggle Fullscreen View">Fullscreen</button>
+            </div>
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="export-svg" title="Download Vector SVG">SVG</button>
+              <button class="tool-btn" type="button" data-action="export-png" title="Download High-Res PNG">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div class="diagram-viewport">
+          <div class="diagram-stage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1520 745" width="1520" height="745" data-base-width="1520" data-base-height="745" role="img" aria-label="UC05 Class Diagram — Learning Support">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Inter', 'Ubuntu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'DejaVu Sans', sans-serif; }
+      .f-mono { font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', 'SFMono-Regular', Consolas, 'DejaVu Sans Mono', monospace; }
+    </style>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#172B4D" flood-opacity="0.06"/>
+    </filter>
+    <!-- Open-V arrowhead (Directed Association / Transition) -->
+    <marker id="arr-open" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Open-V arrowhead (Dependency / uses / import) -->
+    <marker id="arr-dep" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-dep-muted" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#64748B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Sequence Synchronous Call (Filled triangle) -->
+    <marker id="arr-sync" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="9.5" markerHeight="8" orient="auto">
+      <polygon points="1,1 11,5 1,9" fill="#172B4D"/>
+    </marker>
+    <!-- Sequence Return (Open-V muted) -->
+    <marker id="arr-ret" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="9.5" markerHeight="8" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#52637A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Semantic State Transition Markers -->
+    <marker id="arr-green" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#15803D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#B91C1C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <!-- Class: TeacherView «boundary» -->
+  <g class="uml-class">
+    <rect x="40" y="80" width="250" height="185" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 40.75,132 V 86 Q 40.75,80.75 46,80.75 H 284 Q 289.25,80.75 289.25,86 V 132 Z" fill="#EAF2FF"/>
+    <path d="M 40.75,84.5 Q 40.75,80.75 46,80.75 H 284 Q 289.25,80.75 289.25,84.5 Z" fill="#2563EB"/>
+    <line x1="40" y1="132" x2="290" y2="132" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="40" y1="144" x2="290" y2="144" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="165" y="101" font-size="11.5" font-style="italic" class="f-mono" fill="#1E40AF" text-anchor="middle">«boundary»</text>
+    <text x="165" y="121" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">TeacherView</text>
+    <text x="54" y="166" font-size="12.5" class="f-mono" fill="#1E293B">+ uploadDocument() : void</text>
+    <text x="54" y="187" font-size="12.5" class="f-mono" fill="#1E293B">+ listDocuments() : void</text>
+    <text x="54" y="208" font-size="12.5" class="f-mono" fill="#1E293B">+ deleteDocument() : void</text>
+    <text x="54" y="229" font-size="12.5" class="f-mono" fill="#1E293B">+ manageAssignments() : void</text>
+    <text x="54" y="250" font-size="12.5" class="f-mono" fill="#1E293B">+ checkReports() : void</text>
+  </g>
+  <!-- Class: StudentView «boundary» -->
+  <g class="uml-class">
+    <rect x="40" y="315" width="250" height="185" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 40.75,367 V 321 Q 40.75,315.75 46,315.75 H 284 Q 289.25,315.75 289.25,321 V 367 Z" fill="#EAF2FF"/>
+    <path d="M 40.75,319.5 Q 40.75,315.75 46,315.75 H 284 Q 289.25,315.75 289.25,319.5 Z" fill="#2563EB"/>
+    <line x1="40" y1="367" x2="290" y2="367" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="40" y1="379" x2="290" y2="379" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="165" y="336" font-size="11.5" font-style="italic" class="f-mono" fill="#1E40AF" text-anchor="middle">«boundary»</text>
+    <text x="165" y="356" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">StudentView</text>
+    <text x="54" y="401" font-size="12.5" class="f-mono" fill="#1E293B">+ viewDocuments() : void</text>
+    <text x="54" y="422" font-size="12.5" class="f-mono" fill="#1E293B">+ downloadDocument() : void</text>
+    <text x="54" y="443" font-size="12.5" class="f-mono" fill="#1E293B">+ viewAssignments() : void</text>
+    <text x="54" y="464" font-size="12.5" class="f-mono" fill="#1E293B">+ submitAssignment() : void</text>
+    <text x="54" y="485" font-size="12.5" class="f-mono" fill="#1E293B">+ viewGrades() : void</text>
+  </g>
+  <!-- Class: LearningSupport «control» -->
+  <g class="uml-class">
+    <rect x="420" y="145" width="290" height="290" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 420.75,197 V 151 Q 420.75,145.75 426,145.75 H 704 Q 709.25,145.75 709.25,151 V 197 Z" fill="#FFF4DF"/>
+    <path d="M 420.75,149.5 Q 420.75,145.75 426,145.75 H 704 Q 709.25,145.75 709.25,149.5 Z" fill="#D97706"/>
+    <line x1="420" y1="197" x2="710" y2="197" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="420" y1="209" x2="710" y2="209" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="565" y="166" font-size="11.5" font-style="italic" class="f-mono" fill="#92400E" text-anchor="middle">«control»</text>
+    <text x="565" y="186" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">LearningSupport</text>
+    <text x="434" y="231" font-size="12.5" class="f-mono" fill="#1E293B">+ listDocuments() : List</text>
+    <text x="434" y="252" font-size="12.5" class="f-mono" fill="#1E293B">+ uploadDocument() : Document</text>
+    <text x="434" y="273" font-size="12.5" class="f-mono" fill="#1E293B">+ deleteDocument() : void</text>
+    <text x="434" y="294" font-size="12.5" class="f-mono" fill="#1E293B">+ downloadDocument() : File</text>
+    <text x="434" y="315" font-size="12.5" class="f-mono" fill="#1E293B">+ listAssignments() : List</text>
+    <text x="434" y="336" font-size="12.5" class="f-mono" fill="#1E293B">+ createAssignment() : Assignment</text>
+    <text x="434" y="357" font-size="12.5" class="f-mono" fill="#1E293B">+ submitAssignment() : Report</text>
+    <text x="434" y="378" font-size="12.5" class="f-mono" fill="#1E293B">+ gradeSubmission() : void</text>
+    <text x="434" y="399" font-size="12.5" class="f-mono" fill="#1E293B">+ getReports() : List</text>
+    <text x="434" y="420" font-size="12.5" class="f-mono" fill="#1E293B">+ getStudentList() : List</text>
+  </g>
+  <!-- Class: Assignment «entity» -->
+  <g class="uml-class">
+    <rect x="840" y="44" width="250" height="315" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 840.75,96 V 50 Q 840.75,44.75 846,44.75 H 1084 Q 1089.25,44.75 1089.25,50 V 96 Z" fill="#EAF7F0"/>
+    <path d="M 840.75,48.5 Q 840.75,44.75 846,44.75 H 1084 Q 1089.25,44.75 1089.25,48.5 Z" fill="#0F766E"/>
+    <line x1="840" y1="96" x2="1090" y2="96" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="840" y1="280" x2="1090" y2="280" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="965" y="65" font-size="11.5" font-style="italic" class="f-mono" fill="#065F46" text-anchor="middle">«entity»</text>
+    <text x="965" y="85" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Assignment</text>
+    <text x="854" y="118" font-size="12.5" class="f-mono" fill="#1E293B">+ assignmentID : String</text>
+    <text x="854" y="139" font-size="12.5" class="f-mono" fill="#1E293B">+ assignmentName : String</text>
+    <text x="854" y="160" font-size="12.5" class="f-mono" fill="#1E293B">+ deadline : DateTime</text>
+    <text x="854" y="181" font-size="12.5" class="f-mono" fill="#1E293B">+ classID : String</text>
+    <text x="854" y="202" font-size="12.5" class="f-mono" fill="#1E293B">+ courseID : String</text>
+    <text x="854" y="223" font-size="12.5" class="f-mono" fill="#1E293B">+ teacherID : String</text>
+    <text x="854" y="244" font-size="12.5" class="f-mono" fill="#1E293B">+ semester : String</text>
+    <text x="854" y="265" font-size="12.5" class="f-mono" fill="#1E293B">+ linkURL : String</text>
+    <text x="854" y="302" font-size="12.5" class="f-mono" fill="#1E293B">+ validate() : Boolean</text>
+    <text x="854" y="323" font-size="12.5" class="f-mono" fill="#1E293B">+ isOverdue() : Boolean</text>
+    <text x="854" y="344" font-size="12.5" class="f-mono" fill="#1E293B">+ getReports() : List</text>
+  </g>
+  <!-- Class: Document «entity» -->
+  <g class="uml-class">
+    <rect x="840" y="431" width="250" height="273" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 840.75,483 V 437 Q 840.75,431.75 846,431.75 H 1084 Q 1089.25,431.75 1089.25,437 V 483 Z" fill="#EAF7F0"/>
+    <path d="M 840.75,435.5 Q 840.75,431.75 846,431.75 H 1084 Q 1089.25,431.75 1089.25,435.5 Z" fill="#0F766E"/>
+    <line x1="840" y1="483" x2="1090" y2="483" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="840" y1="646" x2="1090" y2="646" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="965" y="452" font-size="11.5" font-style="italic" class="f-mono" fill="#065F46" text-anchor="middle">«entity»</text>
+    <text x="965" y="472" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Document</text>
+    <text x="854" y="505" font-size="12.5" class="f-mono" fill="#1E293B">+ docID : String</text>
+    <text x="854" y="526" font-size="12.5" class="f-mono" fill="#1E293B">+ title : String</text>
+    <text x="854" y="547" font-size="12.5" class="f-mono" fill="#1E293B">+ description : String</text>
+    <text x="854" y="568" font-size="12.5" class="f-mono" fill="#1E293B">+ fileURL : String</text>
+    <text x="854" y="589" font-size="12.5" class="f-mono" fill="#1E293B">+ uploadDate : DateTime</text>
+    <text x="854" y="610" font-size="12.5" class="f-mono" fill="#1E293B">+ teacherID : String</text>
+    <text x="854" y="631" font-size="12.5" class="f-mono" fill="#1E293B">+ classID : String</text>
+    <text x="854" y="668" font-size="12.5" class="f-mono" fill="#1E293B">+ validate() : Boolean</text>
+    <text x="854" y="689" font-size="12.5" class="f-mono" fill="#1E293B">+ isAccessibleBy() : Boolean</text>
+  </g>
+  <!-- Class: AssignmentReport «entity» -->
+  <g class="uml-class">
+    <rect x="1220" y="44" width="250" height="273" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 1220.75,96 V 50 Q 1220.75,44.75 1226,44.75 H 1464 Q 1469.25,44.75 1469.25,50 V 96 Z" fill="#EAF7F0"/>
+    <path d="M 1220.75,48.5 Q 1220.75,44.75 1226,44.75 H 1464 Q 1469.25,44.75 1469.25,48.5 Z" fill="#0F766E"/>
+    <line x1="1220" y1="96" x2="1470" y2="96" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="1220" y1="259" x2="1470" y2="259" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="1345" y="65" font-size="11.5" font-style="italic" class="f-mono" fill="#065F46" text-anchor="middle">«entity»</text>
+    <text x="1345" y="85" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">AssignmentReport</text>
+    <text x="1234" y="118" font-size="12.5" class="f-mono" fill="#1E293B">+ assignmentID : String</text>
+    <text x="1234" y="139" font-size="12.5" class="f-mono" fill="#1E293B">+ studentID : String</text>
+    <text x="1234" y="160" font-size="12.5" class="f-mono" fill="#1E293B">+ classID : String</text>
+    <text x="1234" y="181" font-size="12.5" class="f-mono" fill="#1E293B">+ submitDate : DateTime</text>
+    <text x="1234" y="202" font-size="12.5" class="f-mono" fill="#1E293B">+ linkURL : String</text>
+    <text x="1234" y="223" font-size="12.5" class="f-mono" fill="#1E293B">+ grade : Float</text>
+    <text x="1234" y="244" font-size="12.5" class="f-mono" fill="#1E293B">+ feedback : String</text>
+    <text x="1234" y="281" font-size="12.5" class="f-mono" fill="#1E293B">+ checkIsLate() : Boolean</text>
+    <text x="1234" y="302" font-size="12.5" class="f-mono" fill="#1E293B">+ getGradeStatus() : String</text>
+  </g>
+  <!-- Class: Class «entity» -->
+  <g class="uml-class">
+    <rect x="1220" y="380" width="250" height="252" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 1220.75,432 V 386 Q 1220.75,380.75 1226,380.75 H 1464 Q 1469.25,380.75 1469.25,386 V 432 Z" fill="#EAF7F0"/>
+    <path d="M 1220.75,384.5 Q 1220.75,380.75 1226,380.75 H 1464 Q 1469.25,380.75 1469.25,384.5 Z" fill="#0F766E"/>
+    <line x1="1220" y1="432" x2="1470" y2="432" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="1220" y1="553" x2="1470" y2="553" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="1345" y="401" font-size="11.5" font-style="italic" class="f-mono" fill="#065F46" text-anchor="middle">«entity»</text>
+    <text x="1345" y="421" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Class</text>
+    <text x="1234" y="454" font-size="12.5" class="f-mono" fill="#1E293B">+ classID : String</text>
+    <text x="1234" y="475" font-size="12.5" class="f-mono" fill="#1E293B">+ courseID : String</text>
+    <text x="1234" y="496" font-size="12.5" class="f-mono" fill="#1E293B">+ semester : String</text>
+    <text x="1234" y="517" font-size="12.5" class="f-mono" fill="#1E293B">+ capacity : Integer</text>
+    <text x="1234" y="538" font-size="12.5" class="f-mono" fill="#1E293B">+ room : String</text>
+    <text x="1234" y="575" font-size="12.5" class="f-mono" fill="#1E293B">+ getAssignments() : List</text>
+    <text x="1234" y="596" font-size="12.5" class="f-mono" fill="#1E293B">+ getDocuments() : List</text>
+    <text x="1234" y="617" font-size="12.5" class="f-mono" fill="#1E293B">+ getEnrollments() : List</text>
+  </g>
+  <line x1="290" y1="190" x2="417" y2="190" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <line x1="290" y1="380" x2="417" y2="380" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <line x1="710" y1="200" x2="837" y2="200" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <text x="720" y="191" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="start">1</text>
+  <text x="827" y="191" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="end">0..*</text>
+  <path d="M 710,418 H 775 V 530 H 837" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-open)"/>
+  <line x1="1090" y1="180" x2="1217" y2="180" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <line x1="1090" y1="535" x2="1217" y2="535" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <path d="M 1090,330 H 1162 V 415 H 1217" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-open)"/>
+  <path d="M 710,395 H 1130 V 468 H 1217" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="7,4" stroke-linejoin="round" marker-end="url(#arr-dep)"/>
 </svg>
-
-<div class="legend">
-  <span><b>Access modifiers:</b> &nbsp; <b>+</b> public &nbsp;|&nbsp; <b>−</b> private</span>
-  <span>——&gt; Directed Association (open V)</span>
-  <span>– – –&gt; Dependency / «uses»</span>
-  <span><b>1 &nbsp; 0..*</b> — Multiplicity</span>
-  <span><b>«boundary»</b> / <b>«control»</b> / <b>«entity»</b></span>
+          </div>
+        </div>
+        <div class="diagram-legend">
+          <span class="legend-title">UML Notation:</span>
+          <span class="legend-entry"><span class="swatch-pill swatch-boundary">«boundary»</span> UI / View Layer</span>
+        <span class="legend-entry"><span class="swatch-pill swatch-control">«control»</span> Business Controller / Service</span>
+        <span class="legend-entry"><span class="swatch-pill swatch-entity">«entity»</span> Domain Model</span>
+        <span class="legend-entry"><code>+</code> public &nbsp;|&nbsp; <code>−</code> private</span>
+        <span class="legend-entry"><span class="legend-line"></span> Directed Association</span>
+        <span class="legend-entry"><span class="legend-line dashed"></span> Dependency / <code>«uses»</code></span>
+        </div>
+      </section>
+      <div class="spec-grid">
+      <div class="spec-card"><div class="spec-card-label">Boundaries</div><div class="spec-card-value">TeacherView, StudentView</div><div class="spec-card-sub">Document sharing, assignment publishing &amp; submissions</div></div>
+      <div class="spec-card"><div class="spec-card-label">Controller</div><div class="spec-card-value">LearningSupport</div><div class="spec-card-sub">10 unified operations for documents &amp; assignments</div></div>
+      <div class="spec-card"><div class="spec-card-label">Domain Entities</div><div class="spec-card-value">Assignment, Document, AssignmentReport, Class</div><div class="spec-card-sub">Learning artifacts scoped to Class</div></div>
+      </div>
+      <nav class="page-pager" aria-label="Pagination">
+  <a class="pager-link prev" href="uc04_state_machine.html"><span class="pager-dir">← Previous</span><span class="pager-title">UC04 · State Machine</span></a>
+  <a class="pager-link next" href="uc05_sequence_diagram.html"><span class="pager-dir">Next →</span><span class="pager-title">UC05 · Sequence Diagram</span></a>
+</nav>
+    </div>
+  </main>
 </div>
-
+<script src="assets/js/navigation.js" defer></script>
+<script src="assets/js/diagram-viewer.js" defer></script>
 </body>
 </html>

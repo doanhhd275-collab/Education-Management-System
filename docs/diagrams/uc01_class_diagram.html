@@ -1,189 +1,314 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<title>UC01 – Class Diagram: Account Management</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; background: #f0ede8; padding: 24px 16px; }
-  h1   { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 4px; color: #111; }
-  .sub { text-align: center; font-size: 12px; color: #666; margin-bottom: 20px; }
-  svg  { display: block; margin: 0 auto; background: #fff;
-         border: 1.5px solid #999; box-shadow: 3px 3px 10px rgba(0,0,0,.15); }
-  .legend {
-    width: 1060px; margin: 14px auto 0;
-    display: flex; gap: 20px; flex-wrap: wrap;
-    font-size: 11px; color: #444;
-    font-family: 'Times New Roman', Times, serif;
-    border-top: 1px solid #bbb; padding-top: 10px;
-  }
-  .legend b { color: #111; }
-</style>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UC01 – Class Diagram: Account Management — EMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="assets/css/diagram-theme.css"/>
+  <link rel="stylesheet" href="assets/css/diagram-layout.css"/>
 </head>
 <body>
-
-<h1>Class Diagram — UC01: Account Management</h1>
-<p class="sub">Refactored: Stateless Controller & Boundary Actors & Direct M2M</p>
-
-<!--
-  LAYOUT
-  AdminView   «boundary» : nA=0, nM=9  → h = 42+17+8+153+8 = 228
-  AccountMgr  «control»  : nA=0, nM=12 → h = 42+17+8+204+8 = 279
-  User        «entity»   : nA=6, nM=4  → h = 42+102+8+68+8 = 228
-  AuthService «control»  : nA=2, nM=4  → h = 42+34+8+68+8  = 160
-  Role        «entity»   : nA=2, nM=4  → h = 42+34+8+68+8  = 160
-
-  COLUMNS:
-    Col1  x=20..220   w=200  AdminView
-    ChanA x=235
-    Col2  x=250..510  w=260  AccountManager
-    ChanB x=528
-    Col3  x=543..748  w=205  User (top) / AuthService (bottom)
-    ChanC x=766
-    Col4  x=781..965  w=184  Role (top)
--->
-<svg width="975" height="520" xmlns="http://www.w3.org/2000/svg"
-     font-family="'Times New Roman', Times, serif">
-<defs>
-  <marker id="mf" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto">
-    <polyline points="0,0 10,4.5 0,9" fill="none" stroke="#333" stroke-width="1.4"/>
-  </marker>
-  <marker id="md" markerWidth="11" markerHeight="9" refX="10" refY="4.5" orient="auto">
-    <polyline points="0,0 10,4.5 0,9" fill="none" stroke="#333" stroke-width="1.4"/>
-  </marker>
-</defs>
-
-<!-- ════════ 1. ADMINVIEW «boundary» ════════ -->
-<rect x="20"  y="50"  width="200" height="228" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="20"  y1="92"  x2="220" y2="92"  stroke="#333" stroke-width="1.5"/>
-<line x1="20"  y1="109" x2="220" y2="109" stroke="#333" stroke-width="1.5"/>
-<text x="120" y="65"  font-size="10.5" font-style="italic" text-anchor="middle">«boundary»</text>
-<text x="120" y="82"  font-size="13"   font-weight="bold"  text-anchor="middle">AdminView</text>
-<text x="26"  y="134" font-size="11">+ createUser() : void</text>
-<text x="26"  y="151" font-size="11">+ updateUser() : void</text>
-<text x="26"  y="168" font-size="11">+ deleteUser() : void</text>
-<text x="26"  y="185" font-size="11">+ assignRole() : void</text>
-<text x="26"  y="202" font-size="11">+ removeRole() : void</text>
-<text x="26"  y="219" font-size="11">+ login() : void</text>
-<text x="26"  y="236" font-size="11">+ logout() : void</text>
-<text x="26"  y="253" font-size="11">+ getMe() : User</text>
-<text x="26"  y="270" font-size="11">+ viewUsers() : List&lt;User&gt;</text>
-
-<!-- ════════ 2. ACCOUNTMANAGER «control» ════════ -->
-<rect x="250" y="50"  width="260" height="279" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="250" y1="92"  x2="510" y2="92"  stroke="#333" stroke-width="1.5"/>
-<line x1="250" y1="109" x2="510" y2="109" stroke="#333" stroke-width="1.5"/>
-<text x="380" y="65"  font-size="10.5" font-style="italic" text-anchor="middle">«control»</text>
-<text x="380" y="82"  font-size="13"   font-weight="bold"  text-anchor="middle">AccountManager</text>
-<text x="256" y="134" font-size="11">+ login() : TokenResponse</text>
-<text x="256" y="151" font-size="11">+ logout() : void</text>
-<text x="256" y="168" font-size="11">+ getMe() : User</text>
-<text x="256" y="185" font-size="11">+ listUsers() : List&lt;User&gt;</text>
-<text x="256" y="202" font-size="11">+ createUser() : User</text>
-<text x="256" y="219" font-size="11">+ getUser() : User</text>
-<text x="256" y="236" font-size="11">+ updateUser() : User</text>
-<text x="256" y="253" font-size="11">+ deleteUser() : void</text>
-<text x="256" y="270" font-size="11">+ assignRole() : void</text>
-<text x="256" y="287" font-size="11">+ removeRole() : void</text>
-<text x="256" y="304" font-size="11">+ changePassword() : void</text>
-<text x="256" y="321" font-size="11">+ resetPassword() : void</text>
-
-<!-- ════════ 3. USER «entity» ════════ -->
-<rect x="543" y="20"  width="205" height="228" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="543" y1="62"  x2="748" y2="62"  stroke="#333" stroke-width="1.5"/>
-<line x1="543" y1="172" x2="748" y2="172" stroke="#333" stroke-width="1.5"/>
-<text x="645" y="35"  font-size="10.5" font-style="italic" text-anchor="middle">«entity»</text>
-<text x="645" y="52"  font-size="13"   font-weight="bold"  text-anchor="middle">User</text>
-<text x="549" y="79"  font-size="11">+ userID : String</text>
-<text x="549" y="96"  font-size="11">+ email : String</text>
-<text x="549" y="113" font-size="11">− password : String</text>
-<text x="549" y="130" font-size="11">+ name : String</text>
-<text x="549" y="147" font-size="11">+ contact : String</text>
-<text x="549" y="164" font-size="11">+ birth : DateTime</text>
-<text x="549" y="189" font-size="11">+ getRoles() : List&lt;Role&gt;</text>
-<text x="549" y="206" font-size="11">+ validateEmail() : Boolean</text>
-<text x="549" y="223" font-size="11">+ toProfile() : UserProfile</text>
-<text x="549" y="240" font-size="11">+ checkPassword() : Boolean</text>
-
-<!-- ════════ 4. AUTHSERVICE «control» ════════ -->
-<rect x="543" y="290" width="205" height="160" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="543" y1="332" x2="748" y2="332" stroke="#333" stroke-width="1.5"/>
-<line x1="543" y1="374" x2="748" y2="374" stroke="#333" stroke-width="1.5"/>
-<text x="645" y="305" font-size="10.5" font-style="italic" text-anchor="middle">«control»</text>
-<text x="645" y="322" font-size="13"   font-weight="bold"  text-anchor="middle">AuthService</text>
-<text x="549" y="349" font-size="11">− secretKey : String</text>
-<text x="549" y="366" font-size="11">− expireHours : Integer</text>
-<text x="549" y="391" font-size="11">+ verifyPassword() : Boolean</text>
-<text x="549" y="408" font-size="11">+ hashPassword() : String</text>
-<text x="549" y="425" font-size="11">+ createToken() : String</text>
-<text x="549" y="442" font-size="11">+ decodeToken() : Payload</text>
-
-<!-- ════════ 5. ROLE «entity» ════════ -->
-<rect x="781" y="20" width="184" height="160" fill="#fff" stroke="#333" stroke-width="1.5"/>
-<line x1="781" y1="62" x2="965" y2="62" stroke="#333" stroke-width="1.5"/>
-<line x1="781" y1="104" x2="965" y2="104" stroke="#333" stroke-width="1.5"/>
-<text x="873" y="35" font-size="10.5" font-style="italic" text-anchor="middle">«entity»</text>
-<text x="873" y="52" font-size="13"   font-weight="bold"  text-anchor="middle">Role</text>
-<text x="787" y="79" font-size="11">+ roleID : String</text>
-<text x="787" y="96" font-size="11">+ roleName : String</text>
-<text x="787" y="121" font-size="11">+ getUsers() : List&lt;User&gt;</text>
-<text x="787" y="138" font-size="11">+ validate() : Boolean</text>
-<text x="787" y="155" font-size="11">+ getPermissions() : List</text>
-<text x="787" y="172" font-size="11">+ isAdmin() : Boolean</text>
-
-<!-- ════════════════════ ARROWS ════════════════════ -->
-
-<!-- Arrow 1: AdminView ——> AccountManager  "Uses API"  1 → 1 -->
-<path d="M 220,160 H 235 V 130 H 250"
-      fill="none" stroke="#333" stroke-width="1.4"
-      stroke-linejoin="round" marker-end="url(#mf)"/>
-<text x="223" y="156" font-size="10">1</text>
-<text x="239" y="126" font-size="10">1</text>
-<rect x="222" y="135" width="56" height="14" fill="#fff"/>
-<text x="223" y="146" font-size="11" font-style="italic">Uses API</text>
-
-<!-- Arrow 2: AccountManager ——> User  "Manages"  1 → 0..* -->
-<path d="M 510,120 H 543"
-      fill="none" stroke="#333" stroke-width="1.4"
-      marker-end="url(#mf)"/>
-<text x="513" y="116" font-size="10">1</text>
-<text x="513" y="132" font-size="10">0..*</text>
-<rect x="515" y="119" width="50" height="14" fill="#fff"/>
-<text x="516" y="130" font-size="11" font-style="italic">Manages</text>
-
-<!-- Arrow 3: AccountManager «uses» AuthService  (dashed) -->
-<path d="M 510,300 H 528 V 370 H 543"
-      fill="none" stroke="#333" stroke-width="1.3"
-      stroke-dasharray="6,3" stroke-linejoin="round" marker-end="url(#md)"/>
-<rect x="514" y="325" width="44" height="14" fill="#fff"/>
-<text x="515" y="336" font-size="11" font-style="italic">«uses»</text>
-
-<!-- Arrow 4: User ——> Role  "Has Roles (M2M)"  0..* → 0..* -->
-<path d="M 748,134 H 781"
-      fill="none" stroke="#333" stroke-width="1.4"
-      marker-end="url(#mf)"/>
-<text x="751" y="130" font-size="10">0..*</text>
-<text x="765" y="130" font-size="10">0..*</text>
-<rect x="752" y="135" width="50" height="14" fill="#fff"/>
-<text x="753" y="146" font-size="11" font-style="italic">Has Roles</text>
-
-<!-- Arrow 5: AccountManager «uses» Role  (dashed, top channel y=8) -->
-<path d="M 380,50 V 8 H 873 V 20"
-      fill="none" stroke="#333" stroke-width="1.3"
-      stroke-dasharray="6,3" stroke-linejoin="round" marker-end="url(#md)"/>
-<rect x="582" y="0" width="44" height="13" fill="#fff"/>
-<text x="583" y="11" font-size="11" font-style="italic">«uses»</text>
-
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="app-sidebar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <a class="brand-link" href="index_diagrams.html">
+      <span class="brand-mark">EMS</span>
+      <span>Education Management System</span>
+    </a>
+    <span class="topbar-divider"></span>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index_diagrams.html">System Design</a><span class="breadcrumb-sep">/</span><a href="uc01_class_diagram.html">UC01 — Account Management</a><span class="breadcrumb-sep">/</span><span class="breadcrumb-current">Class Diagram</span></nav>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-btn" href="index_diagrams.html">← All Diagrams</a>
+  </div>
+</header>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div class="app-shell">
+<aside class="app-sidebar" id="app-sidebar" aria-label="System Design Navigation">
+  <div class="nav-group">
+    <div class="nav-group-label">Architecture Portal</div>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index_diagrams.html">Overview</a></li>
+      <li><a class="nav-link" href="package_diagram.html">Package Diagram</a></li>
+      <li><a class="nav-link" href="chapter5.html">Implementation (Ch. 5)</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Use Case Specifications</div>
+    <ul class="nav-list">
+      <li class="nav-uc-item">
+        <a class="nav-link is-parent-active" href="uc01_class_diagram.html"><span class="nav-uc-code">UC01</span><span>Account Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink is-active" href="uc01_class_diagram.html" aria-current="page">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc02_class_diagram.html"><span class="nav-uc-code">UC02</span><span>Curriculum Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc02_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc03_class_diagram.html"><span class="nav-uc-code">UC03</span><span>Student Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc03_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc04_class_mgmt_diagram.html"><span class="nav-uc-code">UC04</span><span>Class Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc04_class_mgmt_diagram.html">Class Diagram (UC04.2)</a></li>
+          <li><a class="nav-sublink" href="uc04_class_diagram.html">Class Diagram — Assignment (UC04.1)</a></li>
+          <li><a class="nav-sublink" href="uc04_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc04_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc05_class_diagram.html"><span class="nav-uc-code">UC05</span><span>Learning Support</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc05_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</aside>
+  <main class="app-main">
+    <div class="content-inner">
+      <header class="doc-header">
+        <div class="doc-meta-row">
+          <span class="meta-badge primary">UC01 · Account Management</span>
+          <span class="meta-badge teal">UML 2.x Class Diagram</span>
+        </div>
+        <h1 class="doc-title">UC01 — Account Management: Class Diagram</h1>
+        <p class="doc-description">Cấu trúc tĩnh cho phân hệ Quản lý Tài khoản: AdminView giao tiếp qua AccountManager để điều phối thực thể User, Role (quan hệ Many-to-Many) và dịch vụ xác thực AuthService.</p>
+      </header>
+      <nav class="uc-tabs" aria-label="Related Use Case Diagrams">
+  <span class="uc-tabs-label">UC01 Views:</span>
+  <a class="uc-tab is-active" href="uc01_class_diagram.html" aria-current="page">Class Diagram</a>
+  <a class="uc-tab" href="uc01_sequence_diagram.html">Sequence Diagram</a>
+  <a class="uc-tab" href="uc01_state_machine.html">State Machine</a>
+</nav>
+      <section class="diagram-card" aria-label="Class Diagram — Account Management">
+        <div class="diagram-toolbar">
+          <div class="toolbar-title-group">
+            <h2 class="diagram-heading">Class Diagram — Account Management</h2>
+            <span class="diagram-submeta">5 Classes · 3 Associations · 2 Dependencies</span>
+          </div>
+          <div class="toolbar-controls" role="toolbar" aria-label="Diagram Controls">
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="zoom-out" title="Zoom Out">−</button>
+              <button class="tool-btn zoom-readout" type="button" data-action="zoom-reset" data-zoom-readout title="Reset Zoom (100%)">100%</button>
+              <button class="tool-btn" type="button" data-action="zoom-in" title="Zoom In">+</button>
+              <button class="tool-btn" type="button" data-action="zoom-fit" title="Fit to Viewport">Fit</button>
+            </div>
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="toggle-grid" aria-pressed="false" title="Toggle Engineering Grid">Grid</button>
+              <button class="tool-btn" type="button" data-action="fullscreen" title="Toggle Fullscreen View">Fullscreen</button>
+            </div>
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="export-svg" title="Download Vector SVG">SVG</button>
+              <button class="tool-btn" type="button" data-action="export-png" title="Download High-Res PNG">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div class="diagram-viewport">
+          <div class="diagram-stage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1510 650" width="1510" height="650" data-base-width="1510" data-base-height="650" role="img" aria-label="UC01 Class Diagram — Account Management">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Inter', 'Ubuntu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'DejaVu Sans', sans-serif; }
+      .f-mono { font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', 'SFMono-Regular', Consolas, 'DejaVu Sans Mono', monospace; }
+    </style>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#172B4D" flood-opacity="0.06"/>
+    </filter>
+    <!-- Open-V arrowhead (Directed Association / Transition) -->
+    <marker id="arr-open" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Open-V arrowhead (Dependency / uses / import) -->
+    <marker id="arr-dep" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-dep-muted" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#64748B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Sequence Synchronous Call (Filled triangle) -->
+    <marker id="arr-sync" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="9.5" markerHeight="8" orient="auto">
+      <polygon points="1,1 11,5 1,9" fill="#172B4D"/>
+    </marker>
+    <!-- Sequence Return (Open-V muted) -->
+    <marker id="arr-ret" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="9.5" markerHeight="8" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#52637A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Semantic State Transition Markers -->
+    <marker id="arr-green" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#15803D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#B91C1C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <!-- Class: AdminView «boundary» -->
+  <g class="uml-class">
+    <rect x="40" y="120" width="250" height="269" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 40.75,172 V 126 Q 40.75,120.75 46,120.75 H 284 Q 289.25,120.75 289.25,126 V 172 Z" fill="#EAF2FF"/>
+    <path d="M 40.75,124.5 Q 40.75,120.75 46,120.75 H 284 Q 289.25,120.75 289.25,124.5 Z" fill="#2563EB"/>
+    <line x1="40" y1="172" x2="290" y2="172" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="40" y1="184" x2="290" y2="184" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="165" y="141" font-size="11.5" font-style="italic" class="f-mono" fill="#1E40AF" text-anchor="middle">«boundary»</text>
+    <text x="165" y="161" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">AdminView</text>
+    <text x="54" y="206" font-size="12.5" class="f-mono" fill="#1E293B">+ createUser() : void</text>
+    <text x="54" y="227" font-size="12.5" class="f-mono" fill="#1E293B">+ updateUser() : void</text>
+    <text x="54" y="248" font-size="12.5" class="f-mono" fill="#1E293B">+ deleteUser() : void</text>
+    <text x="54" y="269" font-size="12.5" class="f-mono" fill="#1E293B">+ assignRole() : void</text>
+    <text x="54" y="290" font-size="12.5" class="f-mono" fill="#1E293B">+ removeRole() : void</text>
+    <text x="54" y="311" font-size="12.5" class="f-mono" fill="#1E293B">+ login() : void</text>
+    <text x="54" y="332" font-size="12.5" class="f-mono" fill="#1E293B">+ logout() : void</text>
+    <text x="54" y="353" font-size="12.5" class="f-mono" fill="#1E293B">+ getMe() : User</text>
+    <text x="54" y="374" font-size="12.5" class="f-mono" fill="#1E293B">+ viewUsers() : List&lt;User&gt;</text>
+  </g>
+  <!-- Class: AccountManager «control» -->
+  <g class="uml-class">
+    <rect x="430" y="88" width="280" height="332" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 430.75,140 V 94 Q 430.75,88.75 436,88.75 H 704 Q 709.25,88.75 709.25,94 V 140 Z" fill="#FFF4DF"/>
+    <path d="M 430.75,92.5 Q 430.75,88.75 436,88.75 H 704 Q 709.25,88.75 709.25,92.5 Z" fill="#D97706"/>
+    <line x1="430" y1="140" x2="710" y2="140" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="430" y1="152" x2="710" y2="152" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="570" y="109" font-size="11.5" font-style="italic" class="f-mono" fill="#92400E" text-anchor="middle">«control»</text>
+    <text x="570" y="129" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">AccountManager</text>
+    <text x="444" y="174" font-size="12.5" class="f-mono" fill="#1E293B">+ login() : TokenResponse</text>
+    <text x="444" y="195" font-size="12.5" class="f-mono" fill="#1E293B">+ logout() : void</text>
+    <text x="444" y="216" font-size="12.5" class="f-mono" fill="#1E293B">+ getMe() : User</text>
+    <text x="444" y="237" font-size="12.5" class="f-mono" fill="#1E293B">+ listUsers() : List&lt;User&gt;</text>
+    <text x="444" y="258" font-size="12.5" class="f-mono" fill="#1E293B">+ createUser() : User</text>
+    <text x="444" y="279" font-size="12.5" class="f-mono" fill="#1E293B">+ getUser() : User</text>
+    <text x="444" y="300" font-size="12.5" class="f-mono" fill="#1E293B">+ updateUser() : User</text>
+    <text x="444" y="321" font-size="12.5" class="f-mono" fill="#1E293B">+ deleteUser() : void</text>
+    <text x="444" y="342" font-size="12.5" class="f-mono" fill="#1E293B">+ assignRole() : void</text>
+    <text x="444" y="363" font-size="12.5" class="f-mono" fill="#1E293B">+ removeRole() : void</text>
+    <text x="444" y="384" font-size="12.5" class="f-mono" fill="#1E293B">+ changePassword() : void</text>
+    <text x="444" y="405" font-size="12.5" class="f-mono" fill="#1E293B">+ resetPassword() : void</text>
+  </g>
+  <!-- Class: User «entity» -->
+  <g class="uml-class">
+    <rect x="850" y="72" width="260" height="294" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 850.75,124 V 78 Q 850.75,72.75 856,72.75 H 1104 Q 1109.25,72.75 1109.25,78 V 124 Z" fill="#EAF7F0"/>
+    <path d="M 850.75,76.5 Q 850.75,72.75 856,72.75 H 1104 Q 1109.25,72.75 1109.25,76.5 Z" fill="#0F766E"/>
+    <line x1="850" y1="124" x2="1110" y2="124" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="850" y1="266" x2="1110" y2="266" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="980" y="93" font-size="11.5" font-style="italic" class="f-mono" fill="#065F46" text-anchor="middle">«entity»</text>
+    <text x="980" y="113" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">User</text>
+    <text x="864" y="146" font-size="12.5" class="f-mono" fill="#1E293B">+ userID : String</text>
+    <text x="864" y="167" font-size="12.5" class="f-mono" fill="#1E293B">+ email : String</text>
+    <text x="864" y="188" font-size="12.5" class="f-mono" fill="#1E293B">− password : String</text>
+    <text x="864" y="209" font-size="12.5" class="f-mono" fill="#1E293B">+ name : String</text>
+    <text x="864" y="230" font-size="12.5" class="f-mono" fill="#1E293B">+ contact : String</text>
+    <text x="864" y="251" font-size="12.5" class="f-mono" fill="#1E293B">+ birth : DateTime</text>
+    <text x="864" y="288" font-size="12.5" class="f-mono" fill="#1E293B">+ getRoles() : List&lt;Role&gt;</text>
+    <text x="864" y="309" font-size="12.5" class="f-mono" fill="#1E293B">+ validateEmail() : Boolean</text>
+    <text x="864" y="330" font-size="12.5" class="f-mono" fill="#1E293B">+ toProfile() : UserProfile</text>
+    <text x="864" y="351" font-size="12.5" class="f-mono" fill="#1E293B">+ checkPassword() : Boolean</text>
+  </g>
+  <!-- Class: AuthService «control» -->
+  <g class="uml-class">
+    <rect x="850" y="402" width="260" height="210" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 850.75,454 V 408 Q 850.75,402.75 856,402.75 H 1104 Q 1109.25,402.75 1109.25,408 V 454 Z" fill="#FFF4DF"/>
+    <path d="M 850.75,406.5 Q 850.75,402.75 856,402.75 H 1104 Q 1109.25,402.75 1109.25,406.5 Z" fill="#D97706"/>
+    <line x1="850" y1="454" x2="1110" y2="454" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="850" y1="512" x2="1110" y2="512" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="980" y="423" font-size="11.5" font-style="italic" class="f-mono" fill="#92400E" text-anchor="middle">«control»</text>
+    <text x="980" y="443" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">AuthService</text>
+    <text x="864" y="476" font-size="12.5" class="f-mono" fill="#1E293B">− secretKey : String</text>
+    <text x="864" y="497" font-size="12.5" class="f-mono" fill="#1E293B">− expireHours : Integer</text>
+    <text x="864" y="534" font-size="12.5" class="f-mono" fill="#1E293B">+ verifyPassword() : Boolean</text>
+    <text x="864" y="555" font-size="12.5" class="f-mono" fill="#1E293B">+ hashPassword() : String</text>
+    <text x="864" y="576" font-size="12.5" class="f-mono" fill="#1E293B">+ createToken() : String</text>
+    <text x="864" y="597" font-size="12.5" class="f-mono" fill="#1E293B">+ decodeToken() : Payload</text>
+  </g>
+  <!-- Class: Role «entity» -->
+  <g class="uml-class">
+    <rect x="1230" y="72" width="240" height="210" rx="6" fill="#FFFFFF" stroke="#94A3B8" stroke-width="1.5" filter="url(#card-shadow)"/>
+    <path d="M 1230.75,124 V 78 Q 1230.75,72.75 1236,72.75 H 1464 Q 1469.25,72.75 1469.25,78 V 124 Z" fill="#EAF7F0"/>
+    <path d="M 1230.75,76.5 Q 1230.75,72.75 1236,72.75 H 1464 Q 1469.25,72.75 1469.25,76.5 Z" fill="#0F766E"/>
+    <line x1="1230" y1="124" x2="1470" y2="124" stroke="#CBD5E1" stroke-width="1.3"/>
+    <line x1="1230" y1="182" x2="1470" y2="182" stroke="#CBD5E1" stroke-width="1.3"/>
+    <text x="1350" y="93" font-size="11.5" font-style="italic" class="f-mono" fill="#065F46" text-anchor="middle">«entity»</text>
+    <text x="1350" y="113" font-size="15" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Role</text>
+    <text x="1244" y="146" font-size="12.5" class="f-mono" fill="#1E293B">+ roleID : String</text>
+    <text x="1244" y="167" font-size="12.5" class="f-mono" fill="#1E293B">+ roleName : String</text>
+    <text x="1244" y="204" font-size="12.5" class="f-mono" fill="#1E293B">+ getUsers() : List&lt;User&gt;</text>
+    <text x="1244" y="225" font-size="12.5" class="f-mono" fill="#1E293B">+ validate() : Boolean</text>
+    <text x="1244" y="246" font-size="12.5" class="f-mono" fill="#1E293B">+ getPermissions() : List</text>
+    <text x="1244" y="267" font-size="12.5" class="f-mono" fill="#1E293B">+ isAdmin() : Boolean</text>
+  </g>
+  <line x1="290" y1="254" x2="427" y2="254" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <text x="300" y="245" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="start">1</text>
+  <text x="417" y="245" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="end">1</text>
+  <rect x="327.5" y="266" width="65" height="20" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="360" y="280" font-size="11.5" font-style="italic" class="f-sans" fill="#334155" text-anchor="middle">Uses API</text>
+  <line x1="710" y1="190" x2="847" y2="190" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <text x="720" y="181" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="start">1</text>
+  <text x="837" y="181" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="end">0..*</text>
+  <rect x="751" y="202" width="58" height="20" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="780" y="216" font-size="11.5" font-style="italic" class="f-sans" fill="#334155" text-anchor="middle">Manages</text>
+  <path d="M 710,360 H 778 V 495 H 847" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="7,4" stroke-linejoin="round" marker-end="url(#arr-dep)"/>
+  <rect x="750" y="420" width="56" height="20" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="778" y="434" font-size="11.5" font-style="italic" class="f-mono" fill="#1E40AF" text-anchor="middle">«uses»</text>
+  <line x1="1110" y1="175" x2="1227" y2="175" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <text x="1118" y="166" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="start">0..*</text>
+  <text x="1219" y="166" font-size="11.5" font-weight="600" class="f-mono" fill="#475569" text-anchor="end">0..*</text>
+  <rect x="1134.5" y="187" width="71" height="20" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="1170" y="201" font-size="11.5" font-style="italic" class="f-sans" fill="#334155" text-anchor="middle">Has Roles</text>
+  <path d="M 570,88 V 32 H 1350 V 69" fill="none" stroke="#2563EB" stroke-width="1.5" stroke-dasharray="7,4" stroke-linejoin="round" marker-end="url(#arr-dep)"/>
+  <rect x="932" y="22" width="56" height="20" rx="4" fill="#EFF6FF" stroke="#BFDBFE" stroke-width="1"/>
+  <text x="960" y="36" font-size="11.5" font-style="italic" class="f-mono" fill="#1E40AF" text-anchor="middle">«uses»</text>
 </svg>
-
-<!-- Legend -->
-<div class="legend">
-  <span><b>Access modifiers:</b> &nbsp; <b>+</b> public &nbsp;|&nbsp; <b>−</b> private</span>
-  <span>——&gt; Directed Association (open V arrowhead)</span>
-  <span>– – –&gt; Dependency / «uses» (open V, dashed)</span>
-  <span><b>1 &nbsp; 0..*</b> — Multiplicity</span>
-  <span><b>«boundary»</b> / <b>«control»</b> / <b>«entity»</b> — UML stereotypes</span>
+          </div>
+        </div>
+        <div class="diagram-legend">
+          <span class="legend-title">UML Notation:</span>
+          <span class="legend-entry"><span class="swatch-pill swatch-boundary">«boundary»</span> UI / View Layer</span>
+        <span class="legend-entry"><span class="swatch-pill swatch-control">«control»</span> Business Controller / Service</span>
+        <span class="legend-entry"><span class="swatch-pill swatch-entity">«entity»</span> Domain Model</span>
+        <span class="legend-entry"><code>+</code> public &nbsp;|&nbsp; <code>−</code> private</span>
+        <span class="legend-entry"><span class="legend-line"></span> Directed Association</span>
+        <span class="legend-entry"><span class="legend-line dashed"></span> Dependency / <code>«uses»</code></span>
+        </div>
+      </section>
+      <div class="spec-grid">
+      <div class="spec-card"><div class="spec-card-label">Primary Actor / Boundary</div><div class="spec-card-value">AdminView</div><div class="spec-card-sub">Login, CRUD User, Role Assignment</div></div>
+      <div class="spec-card"><div class="spec-card-label">Controllers &amp; Services</div><div class="spec-card-value">AccountManager, AuthService</div><div class="spec-card-sub">Stateless API controller + JWT/Password service</div></div>
+      <div class="spec-card"><div class="spec-card-label">Domain Entities</div><div class="spec-card-value">User (0..*) ↔ Role (0..*)</div><div class="spec-card-sub">Direct Many-to-Many role authorization model</div></div>
+      </div>
+      <nav class="page-pager" aria-label="Pagination">
+  <a class="pager-link prev" href="package_diagram.html"><span class="pager-dir">← Previous</span><span class="pager-title">Package Diagram</span></a>
+  <a class="pager-link next" href="uc01_sequence_diagram.html"><span class="pager-dir">Next →</span><span class="pager-title">UC01 · Sequence Diagram</span></a>
+</nav>
+    </div>
+  </main>
 </div>
-
+<script src="assets/js/navigation.js" defer></script>
+<script src="assets/js/diagram-viewer.js" defer></script>
 </body>
 </html>

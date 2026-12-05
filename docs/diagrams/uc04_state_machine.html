@@ -1,135 +1,268 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8"/>
-<title>UC04 – State Machine: Class Management</title>
-<style>
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-  body { font-family: 'Times New Roman', Times, serif; background: #f0ede8; padding: 24px 16px; }
-  h1 { text-align: center; font-size: 17px; font-weight: bold; margin-bottom: 4px; color: #111; }
-  .sub { text-align: center; font-size: 12px; color: #666; margin-bottom: 18px; }
-  svg { display: block; margin: 0 auto; background: #fff;
-        border: 1.5px solid #999; box-shadow: 3px 3px 10px rgba(0,0,0,.15); }
-  .legend { width: 660px; margin: 12px auto 0; display: flex; gap: 18px; flex-wrap: wrap;
-            font-size: 11px; color: #444; border-top: 1px solid #bbb; padding-top: 8px; }
-</style>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>UC04 – State Machine: Class Management — EMS</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="assets/css/diagram-theme.css"/>
+  <link rel="stylesheet" href="assets/css/diagram-layout.css"/>
 </head>
 <body>
-
-<h1>State Machine Diagram — UC04: Class Management</h1>
-<p class="sub">Object: Enrollment Record &nbsp;|&nbsp; Actor: Teacher / System</p>
-
-<svg width="660" height="680" xmlns="http://www.w3.org/2000/svg"
-     font-family="'Times New Roman', Times, serif">
-<defs>
-  <marker id="ma" markerWidth="10" markerHeight="9" refX="9" refY="4.5" orient="auto">
-    <polyline points="0,0 9,4.5 0,9" fill="none" stroke="#333" stroke-width="1.4"/>
-  </marker>
-</defs>
-
-<!-- ═══ INITIAL ● ═══ -->
-<circle cx="330" cy="30" r="9" fill="#222"/>
-
-<!-- ═══ STATE: Registered ═══ -->
-<rect x="242" y="68" width="176" height="60" rx="14" fill="#fff" stroke="#333" stroke-width="1.6"/>
-<line x1="242" y1="91" x2="418" y2="91" stroke="#333" stroke-width="0.9"/>
-<text x="330" y="85" text-anchor="middle" font-size="13" font-weight="bold">Registered</text>
-<text x="248" y="105" font-size="10" fill="#555">entry / confirm enrollment</text>
-<text x="248" y="118" font-size="10" fill="#555">do / wait for semester start</text>
-
-<!-- ═══ STATE: Attending ═══ -->
-<rect x="242" y="218" width="176" height="60" rx="14" fill="#fff" stroke="#333" stroke-width="1.6"/>
-<line x1="242" y1="241" x2="418" y2="241" stroke="#333" stroke-width="0.9"/>
-<text x="330" y="235" text-anchor="middle" font-size="13" font-weight="bold">Attending</text>
-<text x="248" y="255" font-size="10" fill="#555">do / mark attendance each lesson</text>
-<text x="248" y="268" font-size="10" fill="#555">do / track absent count</text>
-
-<!-- Self-loop: markAttendance() on Attending — labels placed OUTSIDE arc (right side) -->
-<path d="M 418,232 C 480,212 484,264 418,260"
-      fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<!-- Label positioned to the right of the arc's rightmost extent (~x=460) -->
-<rect x="486" y="228" width="104" height="16" fill="white" stroke="none"/>
-<text x="488" y="241" font-size="10.5" font-style="italic">markAttendance()</text>
-<rect x="486" y="246" width="72" height="14" fill="white" stroke="none"/>
-<text x="488" y="258" font-size="10" fill="#888">[each lesson]</text>
-
-<!-- ═══ STATE: Grade Pending ═══ -->
-<rect x="242" y="368" width="176" height="60" rx="14" fill="#fff" stroke="#333" stroke-width="1.6"/>
-<line x1="242" y1="391" x2="418" y2="391" stroke="#333" stroke-width="0.9"/>
-<text x="330" y="385" text-anchor="middle" font-size="13" font-weight="bold">Grade Pending</text>
-<text x="248" y="405" font-size="10" fill="#555">entry / freeze attendance</text>
-<text x="248" y="418" font-size="10" fill="#555">do / await teacher grade input</text>
-
-<!-- ═══ CHOICE PSEUDOSTATE ◇ ═══ -->
-<polygon points="330,478 364,500 330,522 296,500" fill="#fff" stroke="#333" stroke-width="1.6"/>
-<text x="330" y="504" text-anchor="middle" font-size="10.5" font-style="italic">grade?</text>
-
-<!-- ═══ STATE: Passed ═══ -->
-<rect x="74" y="566" width="158" height="44" rx="14" fill="#fff" stroke="#2a7a2a" stroke-width="1.8"/>
-<text x="153" y="593" text-anchor="middle" font-size="13" font-weight="bold">Passed</text>
-
-<!-- ═══ STATE: Failed ═══ -->
-<rect x="428" y="566" width="158" height="44" rx="14" fill="#fff" stroke="#cc2222" stroke-width="1.8"/>
-<text x="507" y="593" text-anchor="middle" font-size="13" font-weight="bold">Failed</text>
-
-<!-- ═══ FINAL ◉ ═══ -->
-<circle cx="330" cy="650" r="14" fill="none" stroke="#222" stroke-width="2.5"/>
-<circle cx="330" cy="650" r="8"  fill="#222"/>
-
-<!-- ══════════ TRANSITIONS ══════════ -->
-
-<!-- T1: ● → Registered -->
-<line x1="330" y1="39" x2="330" y2="68" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="338" y="42" width="96" height="16" fill="white" stroke="none"/>
-<text x="340" y="55" font-size="10.5" font-style="italic">registerClass()</text>
-
-<!-- T2: Registered → Attending -->
-<line x1="330" y1="128" x2="330" y2="218" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="338" y="152" width="94" height="16" fill="white" stroke="none"/>
-<text x="340" y="165" font-size="10.5" font-style="italic">startSemester()</text>
-<rect x="338" y="170" width="108" height="14" fill="white" stroke="none"/>
-<text x="340" y="182" font-size="10" fill="#888">[semester begins]</text>
-
-<!-- T3: Attending → Grade Pending -->
-<line x1="330" y1="278" x2="330" y2="368" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="338" y="302" width="94" height="16" fill="white" stroke="none"/>
-<text x="340" y="315" font-size="10.5" font-style="italic">endSemester()</text>
-<rect x="338" y="320" width="96" height="14" fill="white" stroke="none"/>
-<text x="340" y="332" font-size="10" fill="#888">[semester ends]</text>
-
-<!-- T4: Grade Pending → Choice -->
-<line x1="330" y1="428" x2="330" y2="478" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="338" y="442" width="80" height="16" fill="white" stroke="none"/>
-<text x="340" y="455" font-size="10.5" font-style="italic">enterGrade()</text>
-
-<!-- T5: Choice → Passed -->
-<path d="M 296,500 L 202,566" fill="none" stroke="#2a7a2a" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="195" y="524" width="72" height="16" fill="white" stroke="none"/>
-<text x="197" y="537" font-size="10.5" font-style="italic" fill="#2a7a2a">[grade ≥ D]</text>
-
-<!-- T6: Choice → Failed -->
-<path d="M 364,500 L 457,566" fill="none" stroke="#cc2222" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="394" y="524" width="72" height="16" fill="white" stroke="none"/>
-<text x="396" y="537" font-size="10.5" font-style="italic" fill="#cc2222">[grade &lt; D]</text>
-
-<!-- T7: Passed → Final -->
-<path d="M 153,610 L 316,636" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="160" y="624" width="72" height="16" fill="white" stroke="none"/>
-<text x="162" y="637" font-size="10.5" font-style="italic">complete()</text>
-
-<!-- T8: Failed → Final -->
-<path d="M 507,610 L 344,636" fill="none" stroke="#333" stroke-width="1.4" marker-end="url(#ma)"/>
-<rect x="418" y="624" width="72" height="16" fill="white" stroke="none"/>
-<text x="420" y="637" font-size="10.5" font-style="italic">complete()</text>
-
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="app-sidebar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <a class="brand-link" href="index_diagrams.html">
+      <span class="brand-mark">EMS</span>
+      <span>Education Management System</span>
+    </a>
+    <span class="topbar-divider"></span>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index_diagrams.html">System Design</a><span class="breadcrumb-sep">/</span><a href="uc04_class_mgmt_diagram.html">UC04 — Class Management</a><span class="breadcrumb-sep">/</span><span class="breadcrumb-current">State Machine</span></nav>
+  </div>
+  <div class="topbar-right">
+    <a class="topbar-btn" href="index_diagrams.html">← All Diagrams</a>
+  </div>
+</header>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div class="app-shell">
+<aside class="app-sidebar" id="app-sidebar" aria-label="System Design Navigation">
+  <div class="nav-group">
+    <div class="nav-group-label">Architecture Portal</div>
+    <ul class="nav-list">
+      <li><a class="nav-link" href="index_diagrams.html">Overview</a></li>
+      <li><a class="nav-link" href="package_diagram.html">Package Diagram</a></li>
+      <li><a class="nav-link" href="chapter5.html">Implementation (Ch. 5)</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Use Case Specifications</div>
+    <ul class="nav-list">
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc01_class_diagram.html"><span class="nav-uc-code">UC01</span><span>Account Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc01_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc02_class_diagram.html"><span class="nav-uc-code">UC02</span><span>Curriculum Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc02_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc03_class_diagram.html"><span class="nav-uc-code">UC03</span><span>Student Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc03_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link is-parent-active" href="uc04_class_mgmt_diagram.html"><span class="nav-uc-code">UC04</span><span>Class Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc04_class_mgmt_diagram.html">Class Diagram (UC04.2)</a></li>
+          <li><a class="nav-sublink" href="uc04_class_diagram.html">Class Diagram — Assignment (UC04.1)</a></li>
+          <li><a class="nav-sublink" href="uc04_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink is-active" href="uc04_state_machine.html" aria-current="page">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc05_class_diagram.html"><span class="nav-uc-code">UC05</span><span>Learning Support</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc05_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</aside>
+  <main class="app-main">
+    <div class="content-inner">
+      <header class="doc-header">
+        <div class="doc-meta-row">
+          <span class="meta-badge primary">UC04 · Class Management</span>
+          <span class="meta-badge teal">UML 2.x State Machine</span>
+        </div>
+        <h1 class="doc-title">UC04 — Class Management: State Machine</h1>
+        <p class="doc-description">Vòng đời bản ghi đăng ký học phần (Enrollment Record): từ khi đăng ký (Registered), theo học và điểm danh định kỳ (Attending), chờ điểm (Grade Pending) đến phân nhánh đạt/không đạt (Passed / Failed).</p>
+      </header>
+      <nav class="uc-tabs" aria-label="Related Use Case Diagrams">
+  <span class="uc-tabs-label">UC04 Views:</span>
+  <a class="uc-tab" href="uc04_class_mgmt_diagram.html">Class Diagram (UC04.2)</a>
+  <a class="uc-tab" href="uc04_class_diagram.html">Class Diagram — Assignment (UC04.1)</a>
+  <a class="uc-tab" href="uc04_sequence_diagram.html">Sequence Diagram</a>
+  <a class="uc-tab is-active" href="uc04_state_machine.html" aria-current="page">State Machine</a>
+</nav>
+      <section class="diagram-card" aria-label="State Machine — Enrollment Record Lifecycle">
+        <div class="diagram-toolbar">
+          <div class="toolbar-title-group">
+            <h2 class="diagram-heading">State Machine — Enrollment Record Lifecycle</h2>
+            <span class="diagram-submeta">Object: Enrollment Record · 5 States · 1 Choice · 9 Transitions</span>
+          </div>
+          <div class="toolbar-controls" role="toolbar" aria-label="Diagram Controls">
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="zoom-out" title="Zoom Out">−</button>
+              <button class="tool-btn zoom-readout" type="button" data-action="zoom-reset" data-zoom-readout title="Reset Zoom (100%)">100%</button>
+              <button class="tool-btn" type="button" data-action="zoom-in" title="Zoom In">+</button>
+              <button class="tool-btn" type="button" data-action="zoom-fit" title="Fit to Viewport">Fit</button>
+            </div>
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="toggle-grid" aria-pressed="false" title="Toggle Engineering Grid">Grid</button>
+              <button class="tool-btn" type="button" data-action="fullscreen" title="Toggle Fullscreen View">Fullscreen</button>
+            </div>
+            <div class="tool-group">
+              <button class="tool-btn" type="button" data-action="export-svg" title="Download Vector SVG">SVG</button>
+              <button class="tool-btn" type="button" data-action="export-png" title="Download High-Res PNG">PNG</button>
+            </div>
+          </div>
+        </div>
+        <div class="diagram-viewport">
+          <div class="diagram-stage">
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 940 780" width="940" height="780" data-base-width="940" data-base-height="780" role="img" aria-label="UC04 State Machine — Enrollment Record">
+  <defs>
+    <style>
+      .f-sans { font-family: 'Inter', 'Ubuntu Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'DejaVu Sans', sans-serif; }
+      .f-mono { font-family: 'JetBrains Mono', 'Ubuntu Sans Mono', 'SFMono-Regular', Consolas, 'DejaVu Sans Mono', monospace; }
+    </style>
+    <filter id="card-shadow" x="-4%" y="-4%" width="108%" height="110%">
+      <feDropShadow dx="0" dy="1.5" stdDeviation="2" flood-color="#172B4D" flood-opacity="0.06"/>
+    </filter>
+    <!-- Open-V arrowhead (Directed Association / Transition) -->
+    <marker id="arr-open" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#334155" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Open-V arrowhead (Dependency / uses / import) -->
+    <marker id="arr-dep" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#2563EB" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-dep-muted" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#64748B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Sequence Synchronous Call (Filled triangle) -->
+    <marker id="arr-sync" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="9.5" markerHeight="8" orient="auto">
+      <polygon points="1,1 11,5 1,9" fill="#172B4D"/>
+    </marker>
+    <!-- Sequence Return (Open-V muted) -->
+    <marker id="arr-ret" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="9.5" markerHeight="8" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#52637A" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <!-- Semantic State Transition Markers -->
+    <marker id="arr-green" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#15803D" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-amber" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#B45309" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+    <marker id="arr-red" viewBox="0 0 12 10" refX="10.5" refY="5" markerWidth="10" markerHeight="8.5" orient="auto">
+      <polyline points="1,1 10.5,5 1,9" fill="none" stroke="#B91C1C" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+    </marker>
+  </defs>
+  <circle cx="440" cy="34" r="10" fill="#172B4D"/>
+  <g class="uml-state">
+    <rect x="310" y="94" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.6" filter="url(#card-shadow)"/>
+    <path d="M 310.8,128 V 106 Q 310.8,94.8 322,94.8 H 558 Q 569.2,94.8 569.2,106 V 128 Z" fill="#EAF2FF"/>
+    <line x1="310" y1="128" x2="570" y2="128" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="440" y="117" font-size="14" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Registered</text>
+    <text x="324" y="149" font-size="12" class="f-mono" fill="#475569">entry / confirm enrollment</text>
+    <text x="324" y="169" font-size="12" class="f-mono" fill="#475569">do / wait for semester start</text>
+  </g>
+  <g class="uml-state">
+    <rect x="310" y="258" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#64748B" stroke-width="1.6" filter="url(#card-shadow)"/>
+    <path d="M 310.8,292 V 270 Q 310.8,258.8 322,258.8 H 558 Q 569.2,258.8 569.2,270 V 292 Z" fill="#EAF2FF"/>
+    <line x1="310" y1="292" x2="570" y2="292" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="440" y="281" font-size="14" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Attending</text>
+    <text x="324" y="313" font-size="12" class="f-mono" fill="#475569">do / mark attendance each lesson</text>
+    <text x="324" y="333" font-size="12" class="f-mono" fill="#475569">do / track absent count</text>
+  </g>
+  <g class="uml-state">
+    <rect x="310" y="422" width="260" height="90" rx="12" fill="#FFFFFF" stroke="#D97706" stroke-width="1.6" filter="url(#card-shadow)"/>
+    <path d="M 310.8,456 V 434 Q 310.8,422.8 322,422.8 H 558 Q 569.2,422.8 569.2,434 V 456 Z" fill="#FFFBEB"/>
+    <line x1="310" y1="456" x2="570" y2="456" stroke="#CBD5E1" stroke-width="1.2"/>
+    <text x="440" y="445" font-size="14" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Grade Pending</text>
+    <text x="324" y="477" font-size="12" class="f-mono" fill="#475569">entry / freeze attendance</text>
+    <text x="324" y="497" font-size="12" class="f-mono" fill="#475569">do / await teacher grade input</text>
+  </g>
+  <polygon points="440,548 484,574 440,600 396,574" fill="#FFF4DF" stroke="#D97706" stroke-width="1.6" filter="url(#card-shadow)"/>
+  <text x="440" y="578" font-size="11.5" font-style="italic" font-weight="600" class="f-mono" fill="#92400E" text-anchor="middle">grade?</text>
+  <g class="uml-state">
+    <rect x="115" y="636" width="190" height="48" rx="12" fill="#EAF7F0" stroke="#15803D" stroke-width="1.7" filter="url(#card-shadow)"/>
+    <text x="210" y="665" font-size="14" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Passed</text>
+  </g>
+  <g class="uml-state">
+    <rect x="575" y="636" width="190" height="48" rx="12" fill="#FEF2F2" stroke="#B91C1C" stroke-width="1.7" filter="url(#card-shadow)"/>
+    <text x="670" y="665" font-size="14" font-weight="700" class="f-sans" fill="#172B4D" text-anchor="middle">Failed</text>
+  </g>
+  <circle cx="440" cy="742" r="15" fill="#FFFFFF" stroke="#172B4D" stroke-width="2.4"/>
+  <circle cx="440" cy="742" r="8.5" fill="#172B4D"/>
+  <line x1="440" y1="44" x2="440" y2="91" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <rect x="458" y="56" width="124" height="22" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="520" y="71.5" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">registerClass()</text>
+  <line x1="440" y1="184" x2="440" y2="255" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <rect x="467" y="197" width="138" height="38" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="536" y="212" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">startSemester()</text>
+  <text x="536" y="228" font-size="11" class="f-mono" fill="#52637A" text-anchor="middle">[semester begins]</text>
+  <path d="M 570,282 H 636 V 324 H 573" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-open)"/>
+  <rect x="672.5" y="284" width="131" height="38" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="738" y="299" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">markAttendance()</text>
+  <text x="738" y="315" font-size="11" class="f-mono" fill="#52637A" text-anchor="middle">[each lesson]</text>
+  <line x1="440" y1="348" x2="440" y2="419" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <rect x="470" y="361" width="124" height="38" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="532" y="376" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">endSemester()</text>
+  <text x="532" y="392" font-size="11" class="f-mono" fill="#52637A" text-anchor="middle">[semester ends]</text>
+  <line x1="440" y1="512" x2="440" y2="545" stroke="#334155" stroke-width="1.6" marker-end="url(#arr-open)"/>
+  <rect x="465" y="513" width="102" height="22" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="516" y="528.5" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">enterGrade()</text>
+  <path d="M 396,574 H 210 V 633" fill="none" stroke="#15803D" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-green)"/>
+  <rect x="258.5" y="563" width="95" height="22" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="306" y="578.5" font-size="11.5" font-weight="500" class="f-mono" fill="#15803D" text-anchor="middle">[grade ≥ D]</text>
+  <path d="M 484,574 H 670 V 633" fill="none" stroke="#B91C1C" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-red)"/>
+  <rect x="526.5" y="563" width="95" height="22" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="574" y="578.5" font-size="11.5" font-weight="500" class="f-mono" fill="#B91C1C" text-anchor="middle">[grade &lt; D]</text>
+  <path d="M 210,684 V 742 H 422" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-open)"/>
+  <rect x="271" y="731" width="88" height="22" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="315" y="746.5" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">complete()</text>
+  <path d="M 670,684 V 742 H 458" fill="none" stroke="#334155" stroke-width="1.6" stroke-linejoin="round" marker-end="url(#arr-open)"/>
+  <rect x="521" y="731" width="88" height="22" rx="4" fill="#FFFFFF" stroke="#E2E8F0" stroke-width="1"/>
+  <text x="565" y="746.5" font-size="11.5" font-style="italic" font-weight="500" class="f-mono" fill="#172B4D" text-anchor="middle">complete()</text>
 </svg>
-
-<div class="legend">
-  <span>● Initial pseudostate</span>
-  <span>◉ Final pseudostate</span>
-  <span>◇ Choice — conditional branch on grade</span>
-  <span>⟲ Self-loop on Attending (markAttendance)</span>
-  <span>Green border — Pass &nbsp;|&nbsp; Red border — Fail</span>
+          </div>
+        </div>
+        <div class="diagram-legend">
+          <span class="legend-title">UML Notation:</span>
+          <span class="legend-entry"><strong>●</strong> Initial Pseudostate</span>
+        <span class="legend-entry"><strong>◉</strong> Final State</span>
+        <span class="legend-entry"><span class="legend-line"></span> State Transition (<code>event [guard]</code>)</span>
+        <span class="legend-entry"><strong>◇</strong> Choice Pseudostate (<code>grade?</code>)</span>
+        <span class="legend-entry"><span class="swatch-pill" style="background:#F0FDF4;border-color:#BBF7D0;color:#15803D">Passed</span> <code>[grade ≥ D]</code></span>
+        <span class="legend-entry"><span class="swatch-pill" style="background:#FEF2F2;border-color:#FECACA;color:#B91C1C">Failed</span> <code>[grade &lt; D]</code></span>
+        </div>
+      </section>
+      <div class="spec-grid">
+      <div class="spec-card"><div class="spec-card-label">Target Object</div><div class="spec-card-value">Enrollment Record</div><div class="spec-card-sub">Actor: Teacher / System</div></div>
+      <div class="spec-card"><div class="spec-card-label">Attendance Loop</div><div class="spec-card-value">Attending ⟲ markAttendance()</div><div class="spec-card-sub">Records student presence at each lesson</div></div>
+      <div class="spec-card"><div class="spec-card-label">Grade Decision</div><div class="spec-card-value">Choice ◇ [grade ≥ D] / [grade &lt; D]</div><div class="spec-card-sub">Determines Passed vs Failed status</div></div>
+      </div>
+      <nav class="page-pager" aria-label="Pagination">
+  <a class="pager-link prev" href="uc04_sequence_diagram.html"><span class="pager-dir">← Previous</span><span class="pager-title">UC04 · Sequence Diagram</span></a>
+  <a class="pager-link next" href="uc05_class_diagram.html"><span class="pager-dir">Next →</span><span class="pager-title">UC05 · Class Diagram</span></a>
+</nav>
+    </div>
+  </main>
 </div>
+<script src="assets/js/navigation.js" defer></script>
+<script src="assets/js/diagram-viewer.js" defer></script>
 </body>
 </html>

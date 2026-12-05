@@ -1,432 +1,397 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-<meta charset="UTF-8"/>
-<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
-<title>EMS – Tài liệu thiết kế hệ thống</title>
-<style>
-  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
-
-  :root {
-    --bg: #0f1117;
-    --surface: #1a1d27;
-    --surface2: #21253a;
-    --border: #2e3348;
-    --accent: #6366f1;
-    --accent2: #8b5cf6;
-    --accent3: #06b6d4;
-    --text: #e2e8f0;
-    --muted: #64748b;
-    --green: #10b981;
-    --yellow: #f59e0b;
-    --red: #ef4444;
-  }
-
-  * { box-sizing: border-box; margin: 0; padding: 0; }
-
-  body {
-    font-family: 'Inter', system-ui, sans-serif;
-    background: var(--bg);
-    color: var(--text);
-    min-height: 100vh;
-    padding: 0 0 60px;
-  }
-
-  /* ── Hero header ── */
-  .hero {
-    background: linear-gradient(135deg, #1a1d27 0%, #0f1117 50%, #12101e 100%);
-    border-bottom: 1px solid var(--border);
-    padding: 48px 40px 40px;
-    position: relative;
-    overflow: hidden;
-  }
-  .hero::before {
-    content: '';
-    position: absolute; inset: 0;
-    background:
-      radial-gradient(ellipse 60% 50% at 80% 20%, rgba(99,102,241,.18) 0%, transparent 70%),
-      radial-gradient(ellipse 40% 60% at 10% 80%, rgba(6,182,212,.12) 0%, transparent 70%);
-    pointer-events: none;
-  }
-  .hero-inner { max-width: 1200px; margin: 0 auto; position: relative; }
-  .badge {
-    display: inline-flex; align-items: center; gap: 6px;
-    background: rgba(99,102,241,.15); border: 1px solid rgba(99,102,241,.3);
-    color: #a5b4fc; font-size: 12px; font-weight: 500;
-    padding: 4px 12px; border-radius: 20px; margin-bottom: 16px;
-    letter-spacing: .04em;
-  }
-  .badge-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); animation: pulse 2s infinite; }
-  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.4} }
-
-  h1 {
-    font-size: 36px; font-weight: 700; line-height: 1.2;
-    background: linear-gradient(135deg, #e2e8f0 30%, #a5b4fc 100%);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-    margin-bottom: 10px;
-  }
-  .hero-sub { font-size: 15px; color: var(--muted); line-height: 1.7; max-width: 600px; }
-  .stats {
-    display: flex; gap: 32px; margin-top: 28px; flex-wrap: wrap;
-  }
-  .stat { display: flex; flex-direction: column; }
-  .stat-num { font-size: 24px; font-weight: 700; color: var(--text); }
-  .stat-label { font-size: 12px; color: var(--muted); margin-top: 2px; }
-
-  /* ── Layout ── */
-  .container { max-width: 1200px; margin: 0 auto; padding: 0 40px; }
-
-  /* ── Section ── */
-  .section { margin-top: 52px; }
-  .section-head {
-    display: flex; align-items: center; gap: 12px;
-    margin-bottom: 24px; padding-bottom: 16px;
-    border-bottom: 1px solid var(--border);
-  }
-  .section-icon {
-    width: 36px; height: 36px; border-radius: 10px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 18px;
-  }
-  .section-title { font-size: 18px; font-weight: 600; }
-  .section-count {
-    margin-left: auto; background: var(--surface2);
-    border: 1px solid var(--border); border-radius: 20px;
-    font-size: 12px; color: var(--muted); padding: 2px 10px;
-  }
-
-  /* ── UC Groups ── */
-  .uc-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
-    gap: 20px;
-  }
-
-  .uc-card {
-    background: var(--surface);
-    border: 1px solid var(--border);
-    border-radius: 16px;
-    overflow: hidden;
-    transition: border-color .2s, transform .2s, box-shadow .2s;
-  }
-  .uc-card:hover {
-    border-color: rgba(99,102,241,.5);
-    transform: translateY(-2px);
-    box-shadow: 0 16px 40px rgba(0,0,0,.4);
-  }
-  .uc-header {
-    padding: 20px 22px 16px;
-    display: flex; align-items: center; gap: 14px;
-  }
-  .uc-num {
-    width: 44px; height: 44px; border-radius: 12px;
-    display: flex; align-items: center; justify-content: center;
-    font-size: 16px; font-weight: 700; flex-shrink: 0;
-  }
-  .uc-info { flex: 1; min-width: 0; }
-  .uc-name { font-size: 15px; font-weight: 600; color: var(--text); }
-  .uc-actor { font-size: 12px; color: var(--muted); margin-top: 3px; }
-
-  .uc-links {
-    padding: 0 14px 16px;
-    display: grid; grid-template-columns: 1fr 1fr 1fr;
-    gap: 8px;
-  }
-  .link-btn {
-    display: flex; flex-direction: column; align-items: center;
-    gap: 5px; padding: 12px 8px;
-    background: var(--surface2); border: 1px solid var(--border);
-    border-radius: 10px; text-decoration: none;
-    color: var(--text); font-size: 11px; font-weight: 500;
-    transition: background .15s, border-color .15s, color .15s;
-    cursor: pointer;
-  }
-  .link-btn:hover { background: rgba(99,102,241,.18); border-color: var(--accent); color: #a5b4fc; }
-  .link-btn .icon { font-size: 20px; }
-  .link-btn .label { text-align: center; line-height: 1.3; }
-
-  /* UC color themes */
-  .uc1 .uc-num { background: rgba(99,102,241,.2); color: #a5b4fc; }
-  .uc2 .uc-num { background: rgba(139,92,246,.2); color: #c4b5fd; }
-  .uc3 .uc-num { background: rgba(6,182,212,.2); color: #67e8f9; }
-  .uc4 .uc-num { background: rgba(16,185,129,.2); color: #6ee7b7; }
-  .uc5 .uc-num { background: rgba(245,158,11,.2); color: #fcd34d; }
-
-  /* ── Quick open all ── */
-  .open-all-bar {
-    background: linear-gradient(90deg, rgba(99,102,241,.12), rgba(139,92,246,.08));
-    border: 1px solid rgba(99,102,241,.25);
-    border-radius: 14px; padding: 18px 24px;
-    display: flex; align-items: center; gap: 16px;
-    margin-top: 40px; flex-wrap: wrap;
-  }
-  .open-all-text { flex: 1; min-width: 200px; }
-  .open-all-text strong { font-size: 14px; display: block; margin-bottom: 3px; }
-  .open-all-text span { font-size: 12px; color: var(--muted); }
-  .btn-group { display: flex; gap: 10px; flex-wrap: wrap; }
-  .btn {
-    padding: 9px 18px; border-radius: 10px; font-size: 13px; font-weight: 600;
-    border: none; cursor: pointer; text-decoration: none;
-    transition: filter .15s, transform .1s;
-    display: inline-flex; align-items: center; gap: 6px;
-  }
-  .btn:hover { filter: brightness(1.15); transform: translateY(-1px); }
-  .btn-primary { background: var(--accent); color: #fff; }
-  .btn-ghost { background: var(--surface2); color: var(--text); border: 1px solid var(--border); }
-
-  /* ── Footer ── */
-  .footer {
-    text-align: center; color: var(--muted); font-size: 12px; margin-top: 64px;
-    padding-top: 24px; border-top: 1px solid var(--border);
-  }
-</style>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Education Management System — System Design Documentation</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=JetBrains+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;display=swap" rel="stylesheet"/>
+  <link rel="stylesheet" href="assets/css/diagram-theme.css"/>
+  <link rel="stylesheet" href="assets/css/diagram-layout.css"/>
 </head>
 <body>
-
-<!-- ── Hero ── -->
-<div class="hero">
-  <div class="hero-inner">
-    <div class="badge"><span class="badge-dot"></span>Education Management System</div>
-    <h1>Tài liệu thiết kế hệ thống</h1>
-    <p class="hero-sub">Tổng hợp biểu đồ UML cho 5 use case: quản lý tài khoản, chương trình đào tạo, sinh viên, lớp học và hỗ trợ học tập.</p>
-    <div class="stats">
-      <div class="stat">
-        <span class="stat-num">5</span>
-        <span class="stat-label">Use Cases</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num">16</span>
-        <span class="stat-label">Biểu đồ</span>
-      </div>
-      <div class="stat">
-        <span class="stat-num">3</span>
-        <span class="stat-label">Loại biểu đồ</span>
-      </div>
-    </div>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button class="nav-toggle-btn" id="nav-toggle-btn" type="button" aria-label="Toggle navigation" aria-expanded="false" aria-controls="app-sidebar">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+        <line x1="3" y1="6" x2="21" y2="6"></line>
+        <line x1="3" y1="12" x2="21" y2="12"></line>
+        <line x1="3" y1="18" x2="21" y2="18"></line>
+      </svg>
+    </button>
+    <a class="brand-link" href="index_diagrams.html">
+      <span class="brand-mark">EMS</span>
+      <span>Education Management System</span>
+    </a>
+    <span class="topbar-divider"></span>
+    <nav class="breadcrumb" aria-label="Breadcrumb"><a href="index_diagrams.html">System Design</a><span class="breadcrumb-sep">/</span><span class="breadcrumb-current">Overview</span></nav>
   </div>
+  <div class="topbar-right">
+    
+  </div>
+</header>
+<div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+<div class="app-shell">
+<aside class="app-sidebar" id="app-sidebar" aria-label="System Design Navigation">
+  <div class="nav-group">
+    <div class="nav-group-label">Architecture Portal</div>
+    <ul class="nav-list">
+      <li><a class="nav-link is-active" href="index_diagrams.html">Overview</a></li>
+      <li><a class="nav-link" href="package_diagram.html">Package Diagram</a></li>
+      <li><a class="nav-link" href="chapter5.html">Implementation (Ch. 5)</a></li>
+    </ul>
+  </div>
+  <div class="nav-group">
+    <div class="nav-group-label">Use Case Specifications</div>
+    <ul class="nav-list">
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc01_class_diagram.html"><span class="nav-uc-code">UC01</span><span>Account Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc01_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc01_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc02_class_diagram.html"><span class="nav-uc-code">UC02</span><span>Curriculum Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc02_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc02_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc03_class_diagram.html"><span class="nav-uc-code">UC03</span><span>Student Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc03_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc03_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc04_class_mgmt_diagram.html"><span class="nav-uc-code">UC04</span><span>Class Management</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc04_class_mgmt_diagram.html">Class Diagram (UC04.2)</a></li>
+          <li><a class="nav-sublink" href="uc04_class_diagram.html">Class Diagram — Assignment (UC04.1)</a></li>
+          <li><a class="nav-sublink" href="uc04_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc04_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+      <li class="nav-uc-item">
+        <a class="nav-link" href="uc05_class_diagram.html"><span class="nav-uc-code">UC05</span><span>Learning Support</span></a>
+        <ul class="nav-sublist">
+          <li><a class="nav-sublink" href="uc05_class_diagram.html">Class Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_sequence_diagram.html">Sequence Diagram</a></li>
+          <li><a class="nav-sublink" href="uc05_state_machine.html">State Machine</a></li>
+        </ul>
+      </li>
+    </ul>
+  </div>
+</aside>
+  <main class="app-main">
+    <div class="content-inner">
+
+      <!-- Hero Section -->
+      <section class="portal-hero" aria-label="Documentation Overview">
+        <div class="portal-hero-content">
+          <div class="doc-meta-row">
+            <span class="meta-badge primary">UML 2.x Specification</span>
+            <span class="meta-badge teal">Enterprise Architecture</span>
+          </div>
+          <h1 class="doc-title">Education Management System</h1>
+          <p class="doc-description">
+            System Design Documentation — Bộ tài liệu kiến trúc phần mềm và mô hình hóa UML cho toàn bộ hệ thống quản lý đào tạo, bao gồm kiến trúc phân gói hệ thống (Package Diagram), 5 nhóm Use Case nghiệp vụ cốt lõi (Class, Sequence, State Machine) và đặc tả triển khai.
+          </p>
+        </div>
+        <div class="portal-kpis">
+          <div class="kpi-box">
+            <div class="kpi-num">5</div>
+            <div class="kpi-label">Use Cases</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">17</div>
+            <div class="kpi-label">UML Diagrams</div>
+          </div>
+          <div class="kpi-box">
+            <div class="kpi-num">4</div>
+            <div class="kpi-label">Diagram Types</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- Search & Filter Controls -->
+      <section class="portal-controls" aria-label="Search and Filter Diagrams">
+        <div class="search-box">
+          <svg class="search-icon" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="8"></circle>
+            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input
+            type="search"
+            id="portal-search"
+            class="search-input"
+            placeholder="Search Use Case, actor, module, or diagram (press /)..."
+            aria-label="Search Use Cases and Diagrams"
+          />
+        </div>
+        <div class="filter-pills" role="group" aria-label="Filter by diagram type">
+          <button type="button" class="filter-pill is-active" data-diagram-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="filter-pill" data-diagram-filter="package" aria-pressed="false">Package</button>
+          <button type="button" class="filter-pill" data-diagram-filter="class" aria-pressed="false">Class</button>
+          <button type="button" class="filter-pill" data-diagram-filter="sequence" aria-pressed="false">Sequence</button>
+          <button type="button" class="filter-pill" data-diagram-filter="state" aria-pressed="false">State Machine</button>
+          <button type="button" class="filter-pill" data-diagram-filter="spec" aria-pressed="false">Implementation</button>
+          <span class="portal-count-badge" id="visible-diagram-count">18 items</span>
+        </div>
+      </section>
+
+      <!-- 1. System-Wide Diagrams & Specifications -->
+      <section class="portal-section" data-portal-section aria-labelledby="sec-system">
+        <div class="portal-section-header">
+          <h2 class="portal-section-title" id="sec-system">System-Wide Architecture</h2>
+          <span class="portal-count-badge">System Level</span>
+        </div>
+        <div class="system-grid">
+          <article class="portal-card" data-portal-card data-search-text="system architecture package diagram core infrastructure import use modules">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Package Diagram</h3>
+                <div class="card-actors">Scope: 5 Business Modules + Core / Infrastructure</div>
+              </div>
+              <span class="uc-id-tag teal">ARCH</span>
+            </div>
+            <p class="card-desc">
+              Mô hình tổ chức các package nghiệp vụ cấp cao và tầng hạ tầng dùng chung (Database, Security, DependencyInjection, Configuration) cùng các quan hệ phụ thuộc «import» và «use».
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="package_diagram.html" data-diagram-type="package">
+                <span class="diagram-item-left"><span>Package Diagram</span></span>
+                <span class="diagram-type-tag">UML Package →</span>
+              </a>
+            </div>
+          </article>
+
+          <article class="portal-card" data-portal-card data-search-text="chapter 5 implementation deployment fastapi react postgresql docker chương 5 thực hiện triển khai">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Chapter 5 — Implementation &amp; Deployment</h3>
+                <div class="card-actors">Stack: FastAPI · React 18 · PostgreSQL · Docker</div>
+              </div>
+              <span class="uc-id-tag">SPEC</span>
+            </div>
+            <p class="card-desc">
+              Tài liệu đặc tả cấu trúc mã nguồn hai tầng (Frontend/Backend), ánh xạ từng Use Case tới module thực thi, môi trường triển khai và các cơ chế bảo mật cốt lõi.
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="chapter5.html" data-diagram-type="spec">
+                <span class="diagram-item-left"><span>Chương 5 — Thực hiện và triển khai</span></span>
+                <span class="diagram-type-tag">Specification →</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <!-- 2. Use Case Specifications -->
+      <section class="portal-section" data-portal-section aria-labelledby="sec-uc">
+        <div class="portal-section-header">
+          <h2 class="portal-section-title" id="sec-uc">Use Case Diagrams</h2>
+          <span class="portal-count-badge">5 Use Cases · 16 Diagrams</span>
+        </div>
+
+        <div class="uc-cards-grid">
+          <!-- UC01 -->
+          <article class="portal-card" data-portal-card data-search-text="uc01 account management admin login crud user assign role authservice jwt">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Account Management</h3>
+                <div class="card-actors">Actor: Admin · User / Role / AuthService</div>
+              </div>
+              <span class="uc-id-tag">UC01</span>
+            </div>
+            <p class="card-desc">
+              Xác thực đăng nhập JWT, quản lý hồ sơ tài khoản người dùng, phân quyền vai trò (Many-to-Many User–Role) và vòng đời trạng thái tài khoản.
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="uc01_class_diagram.html" data-diagram-type="class">
+                <span class="diagram-item-left"><span>Class Diagram</span></span>
+                <span class="diagram-type-tag">5 Classes →</span>
+              </a>
+              <a class="diagram-item-link" href="uc01_sequence_diagram.html" data-diagram-type="sequence">
+                <span class="diagram-item-left"><span>Sequence Diagram</span></span>
+                <span class="diagram-type-tag">Login &amp; Auth →</span>
+              </a>
+              <a class="diagram-item-link" href="uc01_state_machine.html" data-diagram-type="state">
+                <span class="diagram-item-left"><span>State Machine</span></span>
+                <span class="diagram-type-tag">User Account →</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- UC02 -->
+          <article class="portal-card" data-portal-card data-search-text="uc02 curriculum management admin program course class prerequisite">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Curriculum Management</h3>
+                <div class="card-actors">Actor: Admin · Curriculum / Course / Class</div>
+              </div>
+              <span class="uc-id-tag">UC02</span>
+            </div>
+            <p class="card-desc">
+              Quản lý chương trình đào tạo, danh mục học phần, ràng buộc môn học tiên quyết (self-referencing M2M), mở lớp học phần và chu kỳ xuất bản CTĐT.
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="uc02_class_diagram.html" data-diagram-type="class">
+                <span class="diagram-item-left"><span>Class Diagram</span></span>
+                <span class="diagram-type-tag">5 Classes →</span>
+              </a>
+              <a class="diagram-item-link" href="uc02_sequence_diagram.html" data-diagram-type="sequence">
+                <span class="diagram-item-left"><span>Sequence Diagram</span></span>
+                <span class="diagram-type-tag">Create &amp; Add Course →</span>
+              </a>
+              <a class="diagram-item-link" href="uc02_state_machine.html" data-diagram-type="state">
+                <span class="diagram-item-left"><span>State Machine</span></span>
+                <span class="diagram-type-tag">Curriculum →</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- UC03 -->
+          <article class="portal-card" data-portal-card data-search-text="uc03 student management admin student profile cpa gpa enrollment academic warning">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Student Management</h3>
+                <div class="card-actors">Actor: Admin, Student · Student / Enrollment / Class</div>
+              </div>
+              <span class="uc-id-tag">UC03</span>
+            </div>
+            <p class="card-desc">
+              Quản lý hồ sơ học vụ sinh viên, tra cứu GPA/CPA, đăng ký lớp học phần và theo dõi chuyển tiếp trạng thái cảnh báo học tập qua từng học kỳ.
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="uc03_class_diagram.html" data-diagram-type="class">
+                <span class="diagram-item-left"><span>Class Diagram</span></span>
+                <span class="diagram-type-tag">6 Classes →</span>
+              </a>
+              <a class="diagram-item-link" href="uc03_sequence_diagram.html" data-diagram-type="sequence">
+                <span class="diagram-item-left"><span>Sequence Diagram</span></span>
+                <span class="diagram-type-tag">GPA &amp; Registration →</span>
+              </a>
+              <a class="diagram-item-link" href="uc03_state_machine.html" data-diagram-type="state">
+                <span class="diagram-item-left"><span>State Machine</span></span>
+                <span class="diagram-type-tag">Academic Status →</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- UC04 -->
+          <article class="portal-card" data-portal-card data-search-text="uc04 uc04.1 uc04.2 class management assignment teacher student attendance lessonreport grade">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Class Management</h3>
+                <div class="card-actors">Actor: Teacher, Student · Class / LessonReport / Assignment</div>
+              </div>
+              <span class="uc-id-tag">UC04</span>
+            </div>
+            <p class="card-desc">
+              Quản lý vận hành lớp học phần, điểm danh sinh viên theo buổi học, nhập điểm tổng kết, quản lý bài tập lớp học (UC04.1) và trạng thái kết quả học phần.
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="uc04_class_mgmt_diagram.html" data-diagram-type="class">
+                <span class="diagram-item-left"><span>Class Diagram — Class Management (UC04.2)</span></span>
+                <span class="diagram-type-tag">6 Classes →</span>
+              </a>
+              <a class="diagram-item-link" href="uc04_class_diagram.html" data-diagram-type="class">
+                <span class="diagram-item-left"><span>Class Diagram — Assignment Management (UC04.1)</span></span>
+                <span class="diagram-type-tag">7 Classes →</span>
+              </a>
+              <a class="diagram-item-link" href="uc04_sequence_diagram.html" data-diagram-type="sequence">
+                <span class="diagram-item-left"><span>Sequence Diagram</span></span>
+                <span class="diagram-type-tag">Attendance &amp; Grade →</span>
+              </a>
+              <a class="diagram-item-link" href="uc04_state_machine.html" data-diagram-type="state">
+                <span class="diagram-item-left"><span>State Machine</span></span>
+                <span class="diagram-type-tag">Enrollment Record →</span>
+              </a>
+            </div>
+          </article>
+
+          <!-- UC05 -->
+          <article class="portal-card" data-portal-card data-search-text="uc05 learning support teacher student assignment document submission grading">
+            <div class="card-top">
+              <div>
+                <h3 class="card-title">Learning Support</h3>
+                <div class="card-actors">Actor: Teacher, Student · Document / Assignment / Report</div>
+              </div>
+              <span class="uc-id-tag">UC05</span>
+            </div>
+            <p class="card-desc">
+              Hỗ trợ giảng dạy và học tập trực tuyến: chia sẻ tài liệu học tập, giao bài tập có thời hạn, nộp bài qua liên kết và chấm điểm kèm nhận xét.
+            </p>
+            <div class="card-diagram-list">
+              <a class="diagram-item-link" href="uc05_class_diagram.html" data-diagram-type="class">
+                <span class="diagram-item-left"><span>Class Diagram</span></span>
+                <span class="diagram-type-tag">7 Classes →</span>
+              </a>
+              <a class="diagram-item-link" href="uc05_sequence_diagram.html" data-diagram-type="sequence">
+                <span class="diagram-item-left"><span>Sequence Diagram</span></span>
+                <span class="diagram-type-tag">Create, Submit &amp; Grade →</span>
+              </a>
+              <a class="diagram-item-link" href="uc05_state_machine.html" data-diagram-type="state">
+                <span class="diagram-item-left"><span>State Machine</span></span>
+                <span class="diagram-type-tag">AssignmentReport →</span>
+              </a>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <div class="empty-filter-state" id="portal-empty-state" hidden="hidden">
+        No diagrams match the current search query or type filter.
+      </div>
+
+      <!-- UML Notation Guide -->
+      <section class="portal-section" aria-labelledby="sec-notation">
+        <div class="portal-section-header">
+          <h2 class="portal-section-title" id="sec-notation">UML 2.x Architectural Conventions</h2>
+          <span class="portal-count-badge">Design System</span>
+        </div>
+        <div class="spec-grid">
+          <div class="spec-card">
+            <div class="spec-card-label">Class Stereotypes</div>
+            <div class="spec-card-value" style="display:flex;gap:6px;flex-wrap:wrap;margin:6px 0;">
+              <span class="swatch-pill swatch-boundary">«boundary»</span>
+              <span class="swatch-pill swatch-control">«control»</span>
+              <span class="swatch-pill swatch-entity">«entity»</span>
+              <span class="swatch-pill swatch-infra">«DTO»</span>
+            </div>
+            <div class="spec-card-sub">Phân tách rõ tầng giao diện (View), điều phối nghiệp vụ (Manager/Service) và mô hình miền dữ liệu (Entity).</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-card-label">Class &amp; Package Diagrams</div>
+            <div class="spec-card-value">Static Structure &amp; Dependencies</div>
+            <div class="spec-card-sub">Biểu diễn thuộc tính, chữ ký phương thức, bội số quan hệ (1, 0..*) và hướng phụ thuộc «import» / «use».</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-card-label">Sequence Diagrams</div>
+            <div class="spec-card-value">Temporal Message Interactions</div>
+            <div class="spec-card-sub">Mô tả thông điệp đồng bộ, thông điệp phản hồi, thanh kích hoạt (activation bar) và khung kết hợp (alt, loop).</div>
+          </div>
+          <div class="spec-card">
+            <div class="spec-card-label">State Machine Diagrams</div>
+            <div class="spec-card-value">Object Lifecycle &amp; Guards</div>
+            <div class="spec-card-sub">Mô hình hóa trạng thái khởi đầu, trạng thái kết thúc, nút rẽ nhánh (choice) cùng sự kiện và điều kiện bảo vệ [guard].</div>
+          </div>
+        </div>
+      </section>
+
+      <nav class="page-pager" aria-label="Pagination">
+  <a class="pager-link next" href="package_diagram.html"><span class="pager-dir">Next →</span><span class="pager-title">Package Diagram</span></a>
+</nav>
+    </div>
+  </main>
 </div>
-
-<div class="container">
-
-  <!-- ── Quick open ── -->
-  <div class="open-all-bar">
-    <div class="open-all-text">
-      <strong>🚀 Mở nhanh theo nhóm</strong>
-      <span>Mở tất cả biểu đồ cùng loại trong các tab mới</span>
-    </div>
-    <div class="btn-group">
-      <button class="btn btn-primary" onclick="openAll('class')">📦 Class Diagrams</button>
-      <button class="btn btn-ghost" onclick="openAll('sequence')">↔️ Sequence Diagrams</button>
-      <button class="btn btn-ghost" onclick="openAll('state')">⚙️ State Machines</button>
-    </div>
-  </div>
-
-  <!-- ── UC Cards ── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-icon" style="background:rgba(99,102,241,.15)">📋</div>
-      <div class="section-title">Biểu đồ theo Use Case</div>
-      <div class="section-count">5 UC · 16 files</div>
-    </div>
-
-    <div class="uc-grid">
-
-      <!-- UC01 -->
-      <div class="uc-card uc1">
-        <div class="uc-header">
-          <div class="uc-num">01</div>
-          <div class="uc-info">
-            <div class="uc-name">Account Management</div>
-            <div class="uc-actor">Actor: Admin · Login / CRUD User / Assign Role</div>
-          </div>
-        </div>
-        <div class="uc-links">
-          <a class="link-btn" href="uc01_class_diagram.html" target="_blank">
-            <span class="icon">📦</span>
-            <span class="label">Class Diagram</span>
-          </a>
-          <a class="link-btn" href="uc01_sequence_diagram.html" target="_blank">
-            <span class="icon">↔️</span>
-            <span class="label">Sequence Diagram</span>
-          </a>
-          <a class="link-btn" href="uc01_state_machine.html" target="_blank">
-            <span class="icon">⚙️</span>
-            <span class="label">State Machine</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- UC02 -->
-      <div class="uc-card uc2">
-        <div class="uc-header">
-          <div class="uc-num">02</div>
-          <div class="uc-info">
-            <div class="uc-name">Curriculum Management</div>
-            <div class="uc-actor">Actor: Admin · Curriculum / Course / Class / Prerequisite</div>
-          </div>
-        </div>
-        <div class="uc-links">
-          <a class="link-btn" href="uc02_class_diagram.html" target="_blank">
-            <span class="icon">📦</span>
-            <span class="label">Class Diagram</span>
-          </a>
-          <a class="link-btn" href="uc02_sequence_diagram.html" target="_blank">
-            <span class="icon">↔️</span>
-            <span class="label">Sequence Diagram</span>
-          </a>
-          <a class="link-btn" href="uc02_state_machine.html" target="_blank">
-            <span class="icon">⚙️</span>
-            <span class="label">State Machine</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- UC03 -->
-      <div class="uc-card uc3">
-        <div class="uc-header">
-          <div class="uc-num">03</div>
-          <div class="uc-info">
-            <div class="uc-name">Student Management</div>
-            <div class="uc-actor">Actor: Admin, Student · Profile / CPA / Enrollment / Warning</div>
-          </div>
-        </div>
-        <div class="uc-links">
-          <a class="link-btn" href="uc03_class_diagram.html" target="_blank">
-            <span class="icon">📦</span>
-            <span class="label">Class Diagram</span>
-          </a>
-          <a class="link-btn" href="uc03_sequence_diagram.html" target="_blank">
-            <span class="icon">↔️</span>
-            <span class="label">Sequence Diagram</span>
-          </a>
-          <a class="link-btn" href="uc03_state_machine.html" target="_blank">
-            <span class="icon">⚙️</span>
-            <span class="label">State Machine</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- UC04 Class Mgmt -->
-      <div class="uc-card uc4">
-        <div class="uc-header">
-          <div class="uc-num">04</div>
-          <div class="uc-info">
-            <div class="uc-name">Class Management</div>
-            <div class="uc-actor">Actor: Teacher, Student · Attendance / Grade</div>
-          </div>
-        </div>
-        <div class="uc-links">
-          <a class="link-btn" href="uc04_class_mgmt_diagram.html" target="_blank">
-            <span class="icon">📦</span>
-            <span class="label">Class Diagram</span>
-          </a>
-          <a class="link-btn" href="uc04_sequence_diagram.html" target="_blank">
-            <span class="icon">↔️</span>
-            <span class="label">Sequence Diagram</span>
-          </a>
-          <a class="link-btn" href="uc04_state_machine.html" target="_blank">
-            <span class="icon">⚙️</span>
-            <span class="label">State Machine</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- UC04.1 Assignment -->
-      <div class="uc-card uc4">
-        <div class="uc-header">
-          <div class="uc-num" style="font-size:13px">04.1</div>
-          <div class="uc-info">
-            <div class="uc-name">Assignment Management</div>
-            <div class="uc-actor">Actor: Teacher, Student · Create / Submit / Grade</div>
-          </div>
-        </div>
-        <div class="uc-links">
-          <a class="link-btn" href="uc04_class_diagram.html" target="_blank">
-            <span class="icon">📦</span>
-            <span class="label">Class Diagram</span>
-          </a>
-          <a class="link-btn" href="#" style="opacity:.35;pointer-events:none">
-            <span class="icon">↔️</span>
-            <span class="label">—</span>
-          </a>
-          <a class="link-btn" href="#" style="opacity:.35;pointer-events:none">
-            <span class="icon">⚙️</span>
-            <span class="label">—</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- UC05 -->
-      <div class="uc-card uc5">
-        <div class="uc-header">
-          <div class="uc-num">05</div>
-          <div class="uc-info">
-            <div class="uc-name">Learning Support</div>
-            <div class="uc-actor">Actor: Teacher, Student · Assignment / Document</div>
-          </div>
-        </div>
-        <div class="uc-links">
-          <a class="link-btn" href="uc05_class_diagram.html" target="_blank">
-            <span class="icon">📦</span>
-            <span class="label">Class Diagram</span>
-          </a>
-          <a class="link-btn" href="uc05_sequence_diagram.html" target="_blank">
-            <span class="icon">↔️</span>
-            <span class="label">Sequence Diagram</span>
-          </a>
-          <a class="link-btn" href="uc05_state_machine.html" target="_blank">
-            <span class="icon">⚙️</span>
-            <span class="label">State Machine</span>
-          </a>
-        </div>
-      </div>
-
-    </div>
-  </div>
-
-  <!-- ── Legend ── -->
-  <div class="section">
-    <div class="section-head">
-      <div class="section-icon" style="background:rgba(16,185,129,.15)">📖</div>
-      <div class="section-title">Chú giải loại biểu đồ</div>
-    </div>
-    <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:14px">
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px">
-        <div style="font-size:22px;margin-bottom:8px">📦</div>
-        <div style="font-weight:600;margin-bottom:4px">Class Diagram</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.7">Mô tả cấu trúc tĩnh: các lớp, thuộc tính, phương thức và quan hệ giữa chúng. Stereotype: «actor», «control», «entity».</div>
-      </div>
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px">
-        <div style="font-size:22px;margin-bottom:8px">↔️</div>
-        <div style="font-weight:600;margin-bottom:4px">Sequence Diagram</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.7">Mô tả luồng tương tác theo thời gian giữa các đối tượng. Bao gồm activation bars, return arrows, combined fragments (alt/loop).</div>
-      </div>
-      <div style="background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:18px 20px">
-        <div style="font-size:22px;margin-bottom:8px">⚙️</div>
-        <div style="font-weight:600;margin-bottom:4px">State Machine</div>
-        <div style="font-size:12px;color:var(--muted);line-height:1.7">Mô tả vòng đời của một đối tượng: các trạng thái, sự kiện kích hoạt chuyển tiếp và hành động guard.</div>
-      </div>
-    </div>
-  </div>
-
-  <div class="footer">
-    Education Management System &nbsp;·&nbsp; UML Design Documents &nbsp;·&nbsp; 2026
-  </div>
-
-</div>
-
-<script>
-  const files = {
-    class:    ['uc01_class_diagram.html','uc02_class_diagram.html','uc03_class_diagram.html',
-                'uc04_class_mgmt_diagram.html','uc04_class_diagram.html','uc05_class_diagram.html'],
-    sequence: ['uc01_sequence_diagram.html','uc02_sequence_diagram.html','uc03_sequence_diagram.html',
-                'uc04_sequence_diagram.html','uc05_sequence_diagram.html'],
-    state:    ['uc01_state_machine.html','uc02_state_machine.html','uc03_state_machine.html',
-                'uc04_state_machine.html','uc05_state_machine.html']
-  };
-  function openAll(type) {
-    files[type].forEach((f, i) => setTimeout(() => window.open(f, '_blank'), i * 120));
-  }
-</script>
+<script src="assets/js/navigation.js" defer></script>
 </body>
 </html>
