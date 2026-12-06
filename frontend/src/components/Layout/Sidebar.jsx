@@ -99,7 +99,7 @@ export default function Sidebar({
             P
           </div>
           <div className="sidebar-brand-copy">
-            <span className="sidebar-brand-name">Paradis</span>
+            <span className="sidebar-brand-name">HUST Paradis</span>
             <span className="sidebar-brand-sub">Quản lý đào tạo đại học</span>
           </div>
         </Link>

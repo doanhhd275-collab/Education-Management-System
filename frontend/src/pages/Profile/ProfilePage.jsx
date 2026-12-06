@@ -59,7 +59,7 @@ export default function ProfilePage() {
     <div>
       <PageHeader
         title="Hồ sơ cá nhân"
-        subtitle="Thông tin tài khoản định danh và phân quyền trên hệ thống Paradis"
+        subtitle="Thông tin tài khoản định danh và phân quyền trên hệ thống HUST Paradis"
       />
 
       <div className="profile-grid">

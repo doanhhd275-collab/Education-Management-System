@@ -27,7 +27,7 @@ export default function Topbar({ isMobileOpen, onOpenMobileMenu }) {
   let pageTitle =
     Object.entries(PAGE_TITLES).find(([path]) =>
       location.pathname.startsWith(path)
-    )?.[1] || "Paradis";
+    )?.[1] || "HUST Paradis";
 
   if (location.pathname.startsWith("/grading") && !isTeacher) {
     pageTitle = "Bảng điểm";
@@ -64,7 +64,7 @@ export default function Topbar({ isMobileOpen, onOpenMobileMenu }) {
         </button>
 
         <div className="topbar-breadcrumb">
-          <span className="topbar-app-label">Paradis</span>
+          <span className="topbar-app-label">HUST Paradis</span>
           <span className="topbar-sep" aria-hidden="true">/</span>
           <h1 className="topbar-title">{pageTitle}</h1>
         </div>

@@ -79,7 +79,7 @@ export default function LoginPage() {
   return (
     <div className="login-split-page">
       {/* Cột trái: Không gian thương hiệu Paradis */}
-      <section className="login-showcase" aria-label="Giới thiệu hệ thống Paradis">
+      <section className="login-showcase" aria-label="Giới thiệu hệ thống HUST Paradis">
         <div className="login-showcase-grid-bg" aria-hidden="true" />
         <div className="login-shape login-shape-1" aria-hidden="true" />
         <div className="login-shape login-shape-2" aria-hidden="true" />
@@ -90,7 +90,7 @@ export default function LoginPage() {
               P
             </div>
             <div className="login-brand-text">
-              <span className="login-brand-title">Paradis</span>
+              <span className="login-brand-title">HUST Paradis</span>
               <span className="login-brand-caption">Hệ thống Quản lý Đào tạo Đại học</span>
             </div>
           </div>
@@ -139,7 +139,7 @@ export default function LoginPage() {
         </div>
 
         <div className="login-showcase-footer">
-          <span>© Đại học Paradis</span>
+          <span>© HUST Paradis</span>
           <span>Chuẩn hóa quy trình đào tạo tín chỉ</span>
         </div>
       </section>
