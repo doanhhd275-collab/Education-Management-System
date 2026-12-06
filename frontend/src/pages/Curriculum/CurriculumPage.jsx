@@ -1,62 +1,98 @@
 /**
- * CurriculumPage - Quản lý chương trình đào tạo
- * Admin: thêm, sửa, xóa chương trình; thêm/xóa môn học trong chương trình
+ * CurriculumPage — Trang Quản lý chương trình đào tạo
+ * - Quản trị viên: Tạo, đổi tên, xóa chương trình đào tạo; thêm hoặc gỡ học phần khỏi chương trình
+ * - Giảng viên / Sinh viên: Tra cứu khung chương trình đào tạo và danh sách học phần tương ứng
  */
 import { useState, useEffect, useCallback } from "react";
+import {
+  BookOpen,
+  Plus,
+  PenTool,
+  Trash2,
+  Save,
+  X,
+  AlertCircle,
+} from "lucide-react";
 import { curriculumApi, coursesApi } from "../../api";
 import { useAuth } from "../../context/AuthContext";
-import { BookOpen, PenTool, Trash2 } from "lucide-react";
+import {
+  PageHeader,
+  DataTable,
+  ConfirmDialog,
+  useToast,
+} from "../../components/UI";
+
+function extractApiError(err, fallback) {
+  const detail = err?.response?.data?.detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg || JSON.stringify(d)).join("; ");
+  }
+  return typeof detail === "string" ? detail : fallback;
+}
 
 export default function CurriculumPage() {
   const { isAdmin } = useAuth();
+  const toast = useToast();
 
-  // ── Danh sách chương trình ──────────────────────────────────────
-  const [programs, setPrograms]   = useState([]);
-  const [loading, setLoading]     = useState(true);
-  const [error, setError]         = useState("");
+  // Danh sách chương trình
+  const [programs, setPrograms] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
 
-  // ── Form tạo mới ────────────────────────────────────────────────
-  const [showForm, setShowForm]   = useState(false);
-  const [form, setForm]           = useState({ program_id: "", program_name: "" });
-  const [saving, setSaving]       = useState(false);
+  // Biểu mẫu tạo mới
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ program_id: "", program_name: "" });
+  const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
 
-  // ── Chỉnh sửa tên chương trình ──────────────────────────────────
-  const [editId, setEditId]       = useState(null);   // program_id đang sửa
-  const [editName, setEditName]   = useState("");
+  // Đổi tên trực tiếp
+  const [editId, setEditId] = useState(null);
+  const [editName, setEditName] = useState("");
   const [editSaving, setEditSaving] = useState(false);
   const [editError, setEditError] = useState("");
 
-  // ── Chi tiết + quản lý môn học ──────────────────────────────────
-  const [detailId, setDetailId]           = useState(null);  // program_id đang xem
-  const [detail, setDetail]               = useState(null);  // CurriculumResponse
-  const [detailLoading, setDetailLoading] = useState(false);
-  const [allCourses, setAllCourses]       = useState([]);    // toàn bộ môn học
-  const [addCourseId, setAddCourseId]     = useState("");    // course_id sẽ thêm
-  const [addPrereqId, setAddPrereqId]     = useState("");    // môn tiên quyết khi thêm
-  const [courseAdding, setCourseAdding]   = useState(false);
-  const [courseError, setCourseError]     = useState("");
+  // Xóa chương trình
+  const [deleteProgramTarget, setDeleteProgramTarget] = useState(null);
+  const [deletingProgram, setDeletingProgram] = useState(false);
 
-  // ── Fetch danh sách ─────────────────────────────────────────────
+  // Chi tiết học phần thuộc chương trình
+  const [detailId, setDetailId] = useState(null);
+  const [detail, setDetail] = useState(null);
+  const [detailLoading, setDetailLoading] = useState(false);
+  const [detailError, setDetailError] = useState("");
+  const [allCourses, setAllCourses] = useState([]);
+  const [addCourseId, setAddCourseId] = useState("");
+  const [addPrereqId, setAddPrereqId] = useState("");
+  const [courseAdding, setCourseAdding] = useState(false);
+  const [courseError, setCourseError] = useState("");
+
+  // Gỡ học phần khỏi chương trình
+  const [removeCourseTarget, setRemoveCourseTarget] = useState(null);
+  const [removingCourse, setRemovingCourse] = useState(false);
+
   const fetchData = useCallback(async () => {
     setLoading(true);
     setError("");
     try {
       const res = await curriculumApi.list();
-      setPrograms(res.data);
+      setPrograms(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      setError("Lỗi tải dữ liệu: " + (err.response?.data?.detail || err.message));
+      setError(
+        extractApiError(err, "Không thể tải danh sách chương trình đào tạo.")
+      );
     } finally {
       setLoading(false);
     }
   }, []);
 
-  useEffect(() => { fetchData(); }, [fetchData]);
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
 
-  // ── Fetch chi tiết chương trình ─────────────────────────────────
-  const openDetail = async (programId) => {
+  const openDetail = useCallback(async (programId) => {
     setDetailId(programId);
     setDetailLoading(true);
+    setDetailError("");
     setCourseError("");
     setAddCourseId("");
     setAddPrereqId("");
@@ -66,50 +102,60 @@ export default function CurriculumPage() {
         coursesApi.list(),
       ]);
       setDetail(detRes.data);
-      setAllCourses(cRes.data);
+      setAllCourses(Array.isArray(cRes.data) ? cRes.data : []);
     } catch (err) {
-      setCourseError("Lỗi tải chi tiết: " + (err.response?.data?.detail || err.message));
+      setDetailError(
+        extractApiError(err, "Không thể tải chi tiết học phần của chương trình.")
+      );
     } finally {
       setDetailLoading(false);
     }
-  };
+  }, []);
 
   const closeDetail = () => {
     setDetailId(null);
     setDetail(null);
+    setDetailError("");
     setCourseError("");
   };
 
-  // ── Tạo chương trình mới ────────────────────────────────────────
   const handleCreate = async (e) => {
     e.preventDefault();
     setSaving(true);
     setFormError("");
     try {
       await curriculumApi.create(form);
+      toast.success(`Đã tạo chương trình đào tạo "${form.program_name}".`);
       setShowForm(false);
       setForm({ program_id: "", program_name: "" });
       fetchData();
     } catch (err) {
-      setFormError(err.response?.data?.detail || err.message);
+      setFormError(extractApiError(err, "Tạo chương trình đào tạo thất bại."));
     } finally {
       setSaving(false);
     }
   };
 
-  // ── Xóa chương trình ────────────────────────────────────────────
-  const handleDelete = async (programId) => {
-    if (!window.confirm(`Xóa chương trình "${programId}"?`)) return;
+  const handleConfirmDeleteProgram = async () => {
+    if (!deleteProgramTarget) return;
+    setDeletingProgram(true);
     try {
-      await curriculumApi.delete(programId);
-      if (detailId === programId) closeDetail();
+      await curriculumApi.delete(deleteProgramTarget.program_id);
+      if (detailId === deleteProgramTarget.program_id) {
+        closeDetail();
+      }
+      toast.success(
+        `Đã xóa chương trình đào tạo ${deleteProgramTarget.program_id}.`
+      );
+      setDeleteProgramTarget(null);
       fetchData();
     } catch (err) {
-      alert("Xóa thất bại: " + (err.response?.data?.detail || err.message));
+      toast.error(extractApiError(err, "Xóa chương trình đào tạo thất bại."));
+    } finally {
+      setDeletingProgram(false);
     }
   };
 
-  // ── Bắt đầu sửa tên ─────────────────────────────────────────────
   const startEdit = (program) => {
     setEditId(program.program_id);
     setEditName(program.program_name);
@@ -123,402 +169,513 @@ export default function CurriculumPage() {
   };
 
   const handleSaveEdit = async (programId) => {
-    if (!editName.trim()) { setEditError("Tên không được để trống"); return; }
+    if (!editName.trim()) {
+      setEditError("Tên chương trình không được để trống.");
+      return;
+    }
     setEditSaving(true);
     setEditError("");
     try {
       await curriculumApi.update(programId, { program_name: editName.trim() });
-      // Cập nhật lại local state
-      setPrograms(prev =>
-        prev.map(p => p.program_id === programId ? { ...p, program_name: editName.trim() } : p)
+      setPrograms((prev) =>
+        prev.map((p) =>
+          p.program_id === programId ? { ...p, program_name: editName.trim() } : p
+        )
       );
-      // Nếu đang xem detail thì refresh
       if (detailId === programId) {
-        setDetail(prev => prev ? { ...prev, program_name: editName.trim() } : prev);
+        setDetail((prev) =>
+          prev ? { ...prev, program_name: editName.trim() } : prev
+        );
       }
+      toast.success(`Đã cập nhật tên chương trình ${programId}.`);
       cancelEdit();
     } catch (err) {
-      setEditError(err.response?.data?.detail || err.message);
+      setEditError(extractApiError(err, "Cập nhật tên chương trình thất bại."));
     } finally {
       setEditSaving(false);
     }
   };
 
-  // ── Thêm môn vào chương trình (kèm tiên quyết tuỳ chọn) ────────
   const handleAddCourse = async () => {
-    if (!addCourseId) { setCourseError("Chọn môn học cần thêm"); return; }
+    if (!addCourseId) {
+      setCourseError("Vui lòng chọn một môn học cần thêm.");
+      return;
+    }
     setCourseAdding(true);
     setCourseError("");
     try {
-      // 1. Thêm môn vào chương trình
       await curriculumApi.addCourse(detailId, addCourseId);
-
-      // 2. Nếu có chọn tiên quyết → đăng ký quan hệ tiên quyết
       if (addPrereqId) {
         try {
           await coursesApi.addPrerequisite(addCourseId, addPrereqId);
-        } catch (prereqErr) {
-          // Môn tiên quyết có thể đã được gán trước — không block luồng chính
-          console.warn("addPrerequisite:", prereqErr?.response?.data?.detail || prereqErr.message);
+        } catch {
+          // Quan hệ tiên quyết có thể đã tồn tại
         }
       }
-
-      // 3. Refresh detail
       const res = await curriculumApi.getById(detailId);
       setDetail(res.data);
+      toast.success(
+        `Đã thêm môn ${addCourseId} vào chương trình ${detailId}.`
+      );
       setAddCourseId("");
       setAddPrereqId("");
     } catch (err) {
-      setCourseError(err.response?.data?.detail || err.message);
+      setCourseError(extractApiError(err, "Thêm môn học vào chương trình thất bại."));
     } finally {
       setCourseAdding(false);
     }
   };
 
-  // ── Xóa môn khỏi chương trình ───────────────────────────────────
-  const handleRemoveCourse = async (courseId) => {
-    if (!window.confirm("Gỡ môn học này khỏi chương trình?")) return;
+  const handleConfirmRemoveCourse = async () => {
+    if (!removeCourseTarget || !detailId) return;
+    setRemovingCourse(true);
+    setCourseError("");
     try {
-      await curriculumApi.removeCourse(detailId, courseId);
-      setDetail(prev => ({
+      await curriculumApi.removeCourse(detailId, removeCourseTarget);
+      setDetail((prev) => ({
         ...prev,
-        curriculum_courses: prev.curriculum_courses.filter(cc => cc.course_id !== courseId),
+        curriculum_courses: (prev?.curriculum_courses || []).filter(
+          (cc) => cc.course_id !== removeCourseTarget
+        ),
       }));
+      toast.success(
+        `Đã gỡ môn ${removeCourseTarget} khỏi chương trình ${detailId}.`
+      );
+      setRemoveCourseTarget(null);
     } catch (err) {
-      setCourseError(err.response?.data?.detail || err.message);
+      toast.error(extractApiError(err, "Gỡ môn học khỏi chương trình thất bại."));
+    } finally {
+      setRemovingCourse(false);
     }
   };
 
-  // ── Danh sách môn chưa có trong chương trình ────────────────────
-  const addedCourseIds = new Set((detail?.curriculum_courses || []).map(cc => cc.course_id));
-  const availableCourses = allCourses.filter(c => !addedCourseIds.has(c.course_id));
+  const addedCourseIds = new Set(
+    (detail?.curriculum_courses || []).map((cc) => cc.course_id)
+  );
+  const availableCourses = allCourses.filter(
+    (c) => !addedCourseIds.has(c.course_id)
+  );
 
-  // ───────────────────────────────────────────────────────────────
+  const programColumns = [
+    {
+      key: "program_id",
+      header: "Mã chương trình",
+      render: (p) => (
+        <span className="badge badge-indigo font-mono">{p.program_id}</span>
+      ),
+    },
+    {
+      key: "program_name",
+      header: "Tên chương trình đào tạo",
+      render: (p) =>
+        isAdmin && editId === p.program_id ? (
+          <div className="inline-edit-group">
+            <input
+              className="form-input"
+              value={editName}
+              maxLength={100}
+              autoFocus
+              aria-label="Tên chương trình đào tạo mới"
+              onChange={(e) => setEditName(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter") handleSaveEdit(p.program_id);
+                if (e.key === "Escape") cancelEdit();
+              }}
+            />
+            {editError && <span className="form-error">{editError}</span>}
+            <div className="form-actions">
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => handleSaveEdit(p.program_id)}
+                disabled={editSaving}
+              >
+                <Save size={13} aria-hidden="true" />
+                <span>{editSaving ? "Đang lưu..." : "Lưu"}</span>
+              </button>
+              <button
+                type="button"
+                className="btn btn-ghost btn-sm"
+                onClick={cancelEdit}
+                disabled={editSaving}
+              >
+                Hủy
+              </button>
+            </div>
+          </div>
+        ) : (
+          <span className="table-cell-title">{p.program_name}</span>
+        ),
+    },
+    {
+      key: "actions",
+      header: "Thao tác",
+      align: "right",
+      render: (p) => (
+        <div className="table-actions">
+          <button
+            type="button"
+            className={`btn btn-sm ${
+              detailId === p.program_id ? "btn-primary" : "btn-secondary"
+            }`}
+            onClick={() =>
+              detailId === p.program_id ? closeDetail() : openDetail(p.program_id)
+            }
+          >
+            <BookOpen size={14} aria-hidden="true" />
+            <span>{detailId === p.program_id ? "Đang mở" : "Môn học"}</span>
+          </button>
+
+          {isAdmin && editId !== p.program_id && (
+            <button
+              type="button"
+              className="btn btn-secondary btn-sm"
+              onClick={() => startEdit(p)}
+              title="Đổi tên chương trình"
+            >
+              <PenTool size={14} aria-hidden="true" />
+              <span>Sửa</span>
+            </button>
+          )}
+
+          {isAdmin && (
+            <button
+              type="button"
+              className="btn btn-danger-soft btn-sm"
+              onClick={() => setDeleteProgramTarget(p)}
+              title="Xóa chương trình"
+            >
+              <Trash2 size={14} aria-hidden="true" />
+              <span>Xóa</span>
+            </button>
+          )}
+        </div>
+      ),
+    },
+  ];
+
+  const detailCourseColumns = [
+    {
+      key: "course_id",
+      header: "Mã học phần",
+      render: (cc) => <span className="code-chip">{cc.course_id}</span>,
+    },
+    {
+      key: "course_name",
+      header: "Tên môn học",
+      render: (cc) => (
+        <span className="table-cell-title">
+          {cc.course?.course_name || cc.course_id}
+        </span>
+      ),
+    },
+  ];
+
+  if (isAdmin) {
+    detailCourseColumns.push({
+      key: "remove",
+      header: "",
+      align: "right",
+      render: (cc) => (
+        <button
+          type="button"
+          className="btn btn-danger-soft btn-sm"
+          onClick={() => setRemoveCourseTarget(cc.course_id)}
+        >
+          <Trash2 size={13} aria-hidden="true" />
+          <span>Gỡ</span>
+        </button>
+      ),
+    });
+  }
+
   return (
     <div>
-      {/* Header */}
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">
-            Chương trình đào tạo
-          </h1>
-          <p className="page-subtitle">
-            Quản lý các chương trình đào tạo và môn học trong hệ thống
-          </p>
-        </div>
-        {isAdmin && (
-          <button
-            className="btn btn-primary"
-            onClick={() => { setShowForm(true); setFormError(""); }}
-          >
-            + Thêm chương trình
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Chương trình đào tạo"
+        subtitle="Quản lý khung chương trình đào tạo theo ngành và danh mục học phần cấu thành"
+        badge={
+          <span className="badge badge-muted">{programs.length} chương trình</span>
+        }
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              className={`btn ${showForm ? "btn-secondary" : "btn-primary"}`}
+              onClick={() => {
+                setShowForm((prev) => !prev);
+                setFormError("");
+              }}
+            >
+              {showForm ? (
+                <>
+                  <X size={16} aria-hidden="true" />
+                  <span>Đóng biểu mẫu</span>
+                </>
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Thêm chương trình</span>
+                </>
+              )}
+            </button>
+          )
+        }
+      />
 
-      {/* ── Form tạo mới ── */}
       {showForm && isAdmin && (
-        <div className="card" style={{ marginBottom: "24px", borderColor: "var(--accent)" }}>
+        <section className="card form-card" aria-label="Thêm chương trình đào tạo">
           <div className="card-header">
-            <h3 className="card-title">Thêm chương trình đào tạo</h3>
+            <div className="card-title-group">
+              <h2 className="card-title">Thêm chương trình đào tạo mới</h2>
+              <span className="card-subtitle">
+                Nhập mã định danh và tên chương trình đào tạo chính thức
+              </span>
+            </div>
           </div>
+
+          {formError && (
+            <div className="alert alert-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <form onSubmit={handleCreate}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "16px", marginBottom: "16px" }}>
-              <div>
-                <label className="form-label">Mã chương trình *</label>
+            <div className="form-grid-1-2">
+              <div className="form-group">
+                <label className="form-label" htmlFor="cur-program-id">
+                  Mã chương trình *
+                </label>
                 <input
+                  id="cur-program-id"
                   className="form-input"
-                  placeholder="VD: CNTT-K67"
+                  placeholder="VD: CS2025"
                   maxLength={10}
                   required
                   value={form.program_id}
-                  onChange={e => setForm(f => ({ ...f, program_id: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, program_id: e.target.value }))
+                  }
                 />
               </div>
-              <div>
-                <label className="form-label">Tên chương trình *</label>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="cur-program-name">
+                  Tên chương trình *
+                </label>
                 <input
+                  id="cur-program-name"
                   className="form-input"
-                  placeholder="VD: Công nghệ thông tin Khóa 67"
+                  placeholder="VD: Khoa học Máy tính"
                   maxLength={30}
                   required
                   value={form.program_name}
-                  onChange={e => setForm(f => ({ ...f, program_name: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, program_name: e.target.value }))
+                  }
                 />
               </div>
             </div>
-            {formError && (
-              <div style={{ color: "var(--danger)", fontSize: "13px", marginBottom: "12px" }}> {formError}</div>
-            )}
-            <div style={{ display: "flex", gap: "10px" }}>
+
+            <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? "Đang lưu..." : "✓ Lưu"}
+                <Save size={15} aria-hidden="true" />
+                <span>{saving ? "Đang lưu..." : "Lưu chương trình"}</span>
               </button>
-              <button type="button" className="btn btn-ghost" onClick={() => setShowForm(false)}>Hủy</button>
+              <button
+                type="button"
+                className="btn btn-secondary"
+                onClick={() => setShowForm(false)}
+                disabled={saving}
+              >
+                Hủy
+              </button>
             </div>
           </form>
-        </div>
+        </section>
       )}
 
-      {error && <div style={{ color: "var(--danger)", marginBottom: "16px" }}>{error}</div>}
+      <div className={detailId ? "split-detail-layout" : ""}>
+        <DataTable
+          title={`Danh sách chương trình (${programs.length})`}
+          columns={programColumns}
+          data={programs}
+          rowKey="program_id"
+          rowClassName={(p) =>
+            detailId === p.program_id ? "is-selected-row" : ""
+          }
+          loading={loading}
+          loadingText="Đang tải chương trình đào tạo..."
+          error={error}
+          onRetry={fetchData}
+          emptyIcon={BookOpen}
+          emptyTitle="Chưa có chương trình đào tạo nào"
+          emptyDescription={
+            isAdmin
+              ? "Nhấn nút Thêm chương trình để tạo khung chương trình đào tạo đầu tiên."
+              : "Danh sách chương trình đào tạo hiện đang trống."
+          }
+          emptyAction={
+            isAdmin && (
+              <button
+                type="button"
+                className="btn btn-primary btn-sm"
+                onClick={() => setShowForm(true)}
+              >
+                <Plus size={14} aria-hidden="true" />
+                <span>Thêm chương trình</span>
+              </button>
+            )
+          }
+        />
 
-      <div style={{ display: "grid", gridTemplateColumns: detailId ? "1fr 1fr" : "1fr", gap: "24px" }}>
-        {/* ── Bảng danh sách ── */}
-        <div className="card">
-          <div className="card-header">
-            <h3 className="card-title">Danh sách ({programs.length})</h3>
-          </div>
-          {loading ? (
-            <div className="loading-page"><div className="spinner" /></div>
-          ) : (
-            <div className="table-wrapper">
-              <table className="table">
-                <thead>
-                  <tr>
-                    <th>Mã chương trình</th>
-                    <th>Tên chương trình</th>
-                    <th style={{ textAlign: "right" }}>Hành động</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {programs.length === 0 ? (
-                    <tr>
-                      <td colSpan={3} style={{ textAlign: "center", color: "var(--text-muted)", padding: "32px" }}>
-                        Chưa có chương trình nào
-                      </td>
-                    </tr>
-                  ) : programs.map(p => (
-                    <tr
-                      key={p.program_id}
-                      style={{
-                        background: detailId === p.program_id ? "var(--accent-subtle, rgba(99,102,241,0.08))" : undefined,
-                      }}
-                    >
-                      <td><span className="badge" style={{ background: "var(--bg-tertiary)", color: "var(--text-primary)", fontSize: "16px", fontWeight: 700 }}>{p.program_id}</span></td>
-                      <td style={{ fontWeight: 500 }}>
-                        {/* Inline edit */}
-                        {isAdmin && editId === p.program_id ? (
-                          <div style={{ display: "flex", flexDirection: "column", gap: "6px" }}>
-                            <input
-                              className="form-input"
-                              style={{ fontSize: "13px", padding: "4px 8px" }}
-                              value={editName}
-                              maxLength={100}
-                              autoFocus
-                              onChange={e => setEditName(e.target.value)}
-                              onKeyDown={e => {
-                                if (e.key === "Enter") handleSaveEdit(p.program_id);
-                                if (e.key === "Escape") cancelEdit();
-                              }}
-                            />
-                            {editError && (
-                              <span style={{ color: "var(--danger)", fontSize: "12px" }}> {editError}</span>
-                            )}
-                            <div style={{ display: "flex", gap: "6px" }}>
-                              <button
-                                className="btn btn-primary"
-                                style={{ fontSize: "12px", padding: "3px 10px" }}
-                                onClick={() => handleSaveEdit(p.program_id)}
-                                disabled={editSaving}
-                              >
-                                {editSaving ? "..." : "✓ Lưu"}
-                              </button>
-                              <button
-                                className="btn btn-ghost"
-                                style={{ fontSize: "12px", padding: "3px 10px" }}
-                                onClick={cancelEdit}
-                              >
-                                Hủy
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          p.program_name
-                        )}
-                      </td>
-                      <td>
-                        <div style={{ display: "flex", gap: "8px", flexWrap: "wrap", justifyContent: "flex-end" }}>
-                          {/* Xem chi tiết / quản lý môn */}
-                          <button
-                            className="btn btn-secondary"
-                            style={{ fontSize: "15px", padding: "10px 16px", height: "40px" }}
-                            onClick={() =>
-                              detailId === p.program_id ? closeDetail() : openDetail(p.program_id)
-                            }
-                          >
-                            <BookOpen size={16} /> {detailId === p.program_id ? "Đóng" : "Môn học"}
-                          </button>
-
-                          {/* Sửa tên */}
-                          {isAdmin && editId !== p.program_id && (
-                            <button
-                              className="btn btn-secondary"
-                              style={{ fontSize: "15px", padding: "10px 16px", height: "40px", color: "var(--info)" }}
-                              onClick={() => startEdit(p)}
-                            >
-                              <PenTool size={16} /> Sửa
-                            </button>
-                          )}
-
-                          {/* Xóa */}
-                          {isAdmin && (
-                            <button
-                              className="btn"
-                              style={{ fontSize: "15px", padding: "10px 16px", height: "40px", background: "#FEE2E2", color: "#B91C1C", border: "none" }}
-                              onClick={() => handleDelete(p.program_id)}
-                            >
-                              <Trash2 size={16} /> Xóa
-                            </button>
-                          )}
-                        </div>
-                      </td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          )}
-        </div>
-
-        {/* ── Panel chi tiết môn học ── */}
+        {/* Khung chi tiết danh mục môn học của chương trình */}
         {detailId && (
-          <div className="card" style={{ borderColor: "var(--accent)", alignSelf: "start" }}>
-            <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div>
-                <h3 className="card-title">
-                  Môn học – <code style={{ fontSize: "14px" }}>{detailId}</code>
-                </h3>
+          <div className="data-table-card">
+            <div className="data-table-card-header">
+              <div className="card-title-group">
+                <h2 className="card-title">
+                  Học phần thuộc <span className="font-mono">{detailId}</span>
+                </h2>
                 {detail && (
-                  <p style={{ fontSize: "13px", color: "var(--text-muted)", marginTop: "2px" }}>
-                    {detail.program_name}
-                  </p>
+                  <span className="card-subtitle">{detail.program_name}</span>
                 )}
               </div>
               <button
-                className="btn btn-ghost"
-                style={{ fontSize: "12px", padding: "4px 10px" }}
+                type="button"
+                className="btn btn-ghost btn-sm"
                 onClick={closeDetail}
               >
-                ✕ Đóng
+                <X size={15} aria-hidden="true" />
+                <span>Đóng</span>
               </button>
             </div>
 
-            {detailLoading ? (
-              <div className="loading-page"><div className="spinner" /></div>
-            ) : (
-              <>
-                {/* Thêm môn — chỉ Admin */}
-                {isAdmin && (
-                  <div style={{ padding: "16px", borderBottom: "1px solid var(--border)" }}>
-                    <label className="form-label">Thêm môn học vào chương trình</label>
-
-                    {/* Dòng 1: chọn môn cần thêm */}
-                    <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: "8px", marginTop: "8px" }}>
-                      <div>
-                        <label style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "4px", display: "block" }}>
-                          Môn học *
-                        </label>
-                        <select
-                          className="form-input"
-                          value={addCourseId}
-                          onChange={e => { setAddCourseId(e.target.value); setCourseError(""); }}
-                        >
-                          <option value="">-- Chọn môn học --</option>
-                          {availableCourses.map(c => (
-                            <option key={c.course_id} value={c.course_id}>
-                              [{c.course_id}] {c.course_name}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-
-                      <div>
-                        <label style={{ fontSize: "11px", color: "var(--text-muted)", marginBottom: "4px", display: "block" }}>
-                          Môn tiên quyết
-                        </label>
-                        <select
-                          className="form-input"
-                          value={addPrereqId}
-                          onChange={e => setAddPrereqId(e.target.value)}
-                          disabled={!addCourseId}
-                        >
-                          <option value="">— Không có —</option>
-                          {(detail?.curriculum_courses || []).map(cc => (
-                            <option key={cc.course_id} value={cc.course_id}>
-                              [{cc.course_id}] {cc.course?.course_name || cc.course_id}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
-                    </div>
-
-                    <button
-                      className="btn btn-primary"
-                      style={{ marginTop: "10px" }}
-                      onClick={handleAddCourse}
-                      disabled={courseAdding || !addCourseId}
+            {isAdmin && !detailLoading && !detailError && (
+              <div className="detail-panel-section">
+                <div className="form-grid-2">
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="cur-add-course">
+                      Thêm học phần vào khung *
+                    </label>
+                    <select
+                      id="cur-add-course"
+                      className="form-select"
+                      value={addCourseId}
+                      onChange={(e) => {
+                        setAddCourseId(e.target.value);
+                        setCourseError("");
+                      }}
                     >
-                      {courseAdding ? "Đang thêm..." : "+ Thêm môn học"}
-                    </button>
-                    {courseError && (
-                      <div style={{ color: "var(--danger)", fontSize: "12px", marginTop: "6px" }}>
-                         {courseError}
-                      </div>
-                    )}
-                    {availableCourses.length === 0 && !detailLoading && (
-                      <p style={{ color: "var(--text-muted)", fontSize: "12px", marginTop: "6px" }}>
-                        Tất cả môn học đã có trong chương trình.
-                      </p>
-                    )}
+                      <option value="">Chọn học phần</option>
+                      {availableCourses.map((c) => (
+                        <option key={c.course_id} value={c.course_id}>
+                          [{c.course_id}] {c.course_name}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-group">
+                    <label className="form-label" htmlFor="cur-add-prereq">
+                      Gắn môn tiên quyết (tùy chọn)
+                    </label>
+                    <select
+                      id="cur-add-prereq"
+                      className="form-select"
+                      value={addPrereqId}
+                      onChange={(e) => setAddPrereqId(e.target.value)}
+                      disabled={!addCourseId}
+                    >
+                      <option value="">Không có</option>
+                      {(detail?.curriculum_courses || []).map((cc) => (
+                        <option key={cc.course_id} value={cc.course_id}>
+                          [{cc.course_id}] {cc.course?.course_name || cc.course_id}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {courseError && (
+                  <div className="alert alert-error" role="alert">
+                    <AlertCircle size={16} aria-hidden="true" />
+                    <span>{courseError}</span>
                   </div>
                 )}
 
-                {/* Danh sách môn trong chương trình */}
-                <div className="table-wrapper">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Mã môn</th>
-                        <th>Tên môn học</th>
-                        {isAdmin && <th></th>}
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {(!detail?.curriculum_courses || detail.curriculum_courses.length === 0) ? (
-                        <tr>
-                          <td colSpan={3} style={{ textAlign: "center", color: "var(--text-muted)", padding: "24px" }}>
-                            Chưa có môn học nào trong chương trình
-                          </td>
-                        </tr>
-                      ) : detail.curriculum_courses.map(cc => (
-                        <tr key={cc.course_id}>
-                          <td>
-                            <code style={{ fontSize: "12px" }}>{cc.course_id}</code>
-                          </td>
-                          <td style={{ fontSize: "14px" }}>
-                            {cc.course?.course_name || cc.course_id}
-                          </td>
-                          {isAdmin && (
-                            <td>
-                              <button
-                                className="btn btn-ghost"
-                                style={{ fontSize: "11px", padding: "3px 8px", color: "var(--danger)" }}
-                                onClick={() => handleRemoveCourse(cc.course_id)}
-                              >
-                                 Gỡ
-                              </button>
-                            </td>
-                          )}
-                        </tr>
-                      ))}
-                    </tbody>
-                  </table>
+                <div className="form-actions">
+                  <button
+                    type="button"
+                    className="btn btn-primary btn-sm"
+                    onClick={handleAddCourse}
+                    disabled={courseAdding || !addCourseId}
+                  >
+                    <Plus size={14} aria-hidden="true" />
+                    <span>
+                      {courseAdding ? "Đang thêm..." : "Thêm vào chương trình"}
+                    </span>
+                  </button>
+                  {availableCourses.length === 0 && (
+                    <span className="form-hint">
+                      Tất cả môn học trên hệ thống đã thuộc chương trình này.
+                    </span>
+                  )}
                 </div>
-              </>
+              </div>
             )}
+
+            <DataTable
+              columns={detailCourseColumns}
+              data={detail?.curriculum_courses || []}
+              rowKey="course_id"
+              loading={detailLoading}
+              loadingText="Đang tải danh sách môn học..."
+              error={detailError}
+              onRetry={() => openDetail(detailId)}
+              emptyIcon={BookOpen}
+              emptyTitle="Chương trình chưa có học phần nào"
+              emptyDescription={
+                isAdmin
+                  ? "Chọn học phần ở khung bên trên để thêm vào chương trình đào tạo."
+                  : "Chưa có học phần nào được gán vào chương trình đào tạo này."
+              }
+            />
           </div>
         )}
       </div>
+
+      {/* Xác nhận xóa chương trình đào tạo */}
+      <ConfirmDialog
+        open={Boolean(deleteProgramTarget)}
+        title="Xóa chương trình đào tạo"
+        message={
+          deleteProgramTarget
+            ? `Bạn có chắc chắn muốn xóa chương trình "${deleteProgramTarget.program_name}" (${deleteProgramTarget.program_id})?`
+            : ""
+        }
+        note="Thao tác này không thể hoàn tác. Đảm bảo không còn sinh viên đang thuộc chương trình này."
+        confirmLabel="Xóa chương trình"
+        loading={deletingProgram}
+        onConfirm={handleConfirmDeleteProgram}
+        onCancel={() => setDeleteProgramTarget(null)}
+      />
+
+      {/* Xác nhận gỡ học phần khỏi chương trình */}
+      <ConfirmDialog
+        open={Boolean(removeCourseTarget)}
+        title="Gỡ môn học khỏi chương trình"
+        message={
+          removeCourseTarget
+            ? `Gỡ học phần "${removeCourseTarget}" khỏi chương trình đào tạo "${detailId}"?`
+            : ""
+        }
+        confirmLabel="Gỡ học phần"
+        loading={removingCourse}
+        onConfirm={handleConfirmRemoveCourse}
+        onCancel={() => setRemoveCourseTarget(null)}
+      />
     </div>
   );
 }
