@@ -1,89 +1,133 @@
 /**
- * CoursesPage - Quản lý môn học
- * Admin: thêm, xóa môn học + quản lý môn tiên quyết
+ * CoursesPage — Trang Quản lý môn học / học phần
+ * - Quản trị viên: Thêm, xóa môn học và thiết lập quan hệ học phần tiên quyết
+ * - Giảng viên / Sinh viên: Tra cứu danh mục học phần và điều kiện tiên quyết
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  Library,
+  Plus,
+  GitBranch,
+  Trash2,
+  Search,
+  Save,
+  X,
+  AlertCircle,
+} from "lucide-react";
 import { coursesApi } from "../../api";
 import { useAuth } from "../../context/AuthContext";
+import {
+  PageHeader,
+  DataTable,
+  Modal,
+  ConfirmDialog,
+  EmptyState,
+  useToast,
+} from "../../components/UI";
+
+function extractApiError(err, fallback) {
+  const detail = err?.response?.data?.detail;
+  if (Array.isArray(detail)) {
+    return detail.map((d) => d.msg || JSON.stringify(d)).join("; ");
+  }
+  return typeof detail === "string" ? detail : fallback;
+}
 
 export default function CoursesPage() {
   const { isAdmin } = useAuth();
+  const toast = useToast();
+
   const [courses, setCourses] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [showForm, setShowForm] = useState(false);
-  const [form, setForm]         = useState({ course_id: "", course_name: "" });
-  const [selectedPrereqs, setSelectedPrereqs] = useState([]); // mã các môn tiên quyết chọn khi tạo
-  const [saving, setSaving]     = useState(false);
-  const [formError, setFormError] = useState("");
-  const [error, setError]       = useState("");
+  const [error, setError] = useState("");
+  const [search, setSearch] = useState("");
 
-  // Quản lý môn tiên quyết
-  const [prereqModal, setPrereqModal] = useState(null); // course object đang quản lý prereq
-  const [prereqList, setPrereqList]   = useState([]);   // danh sách prereq của course đang chọn
+  // Biểu mẫu thêm học phần mới
+  const [showForm, setShowForm] = useState(false);
+  const [form, setForm] = useState({ course_id: "", course_name: "" });
+  const [selectedPrereqs, setSelectedPrereqs] = useState([]);
+  const [saving, setSaving] = useState(false);
+  const [formError, setFormError] = useState("");
+
+  // Xác nhận xóa học phần
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  // Hộp thoại quản lý môn tiên quyết
+  const [prereqModal, setPrereqModal] = useState(null);
+  const [prereqList, setPrereqList] = useState([]);
   const [prereqLoading, setPrereqLoading] = useState(false);
-  const [addPrereqId, setAddPrereqId] = useState("");   // mã môn sẽ thêm vào
+  const [addPrereqId, setAddPrereqId] = useState("");
   const [prereqError, setPrereqError] = useState("");
   const [prereqSaving, setPrereqSaving] = useState(false);
+  const [removePrereqTarget, setRemovePrereqTarget] = useState(null);
+  const [removingPrereq, setRemovingPrereq] = useState(false);
 
-  const fetchData = async () => {
+  const fetchData = useCallback(async () => {
     setLoading(true);
+    setError("");
     try {
       const res = await coursesApi.list();
-      setCourses(res.data);
+      setCourses(Array.isArray(res.data) ? res.data : []);
     } catch (err) {
-      setError("Lỗi tải dữ liệu: " + (err.response?.data?.detail || err.message));
+      setError(extractApiError(err, "Không thể tải danh sách môn học."));
     } finally {
       setLoading(false);
     }
+  }, []);
+
+  useEffect(() => {
+    fetchData();
+  }, [fetchData]);
+
+  const togglePrereq = (courseId) => {
+    setSelectedPrereqs((prev) =>
+      prev.includes(courseId)
+        ? prev.filter((id) => id !== courseId)
+        : [...prev, courseId]
+    );
   };
 
-  useEffect(() => { fetchData(); }, []);
-
-  // ── Tạo môn học (+ gắn tiên quyết nếu có) ───────────────────────
   const handleSave = async (e) => {
     e.preventDefault();
     setSaving(true);
     setFormError("");
     try {
       await coursesApi.create(form);
-      // Gắn môn tiên quyết đã chọn
       for (const prereqId of selectedPrereqs) {
         try {
           await coursesApi.addPrerequisite(form.course_id, prereqId);
-        } catch (_) { /* bỏ qua lỗi trùng */ }
+        } catch {
+          // Bỏ qua nếu đã tồn tại
+        }
       }
+      toast.success(`Đã thêm môn học "${form.course_name}" (${form.course_id}).`);
       setShowForm(false);
       setForm({ course_id: "", course_name: "" });
       setSelectedPrereqs([]);
       fetchData();
     } catch (err) {
-      setFormError(err.response?.data?.detail || err.message);
+      setFormError(extractApiError(err, "Thêm môn học mới thất bại."));
     } finally {
       setSaving(false);
     }
   };
 
-  // Toggle chọn/bỏ chọn môn tiên quyết trong form
-  const togglePrereq = (courseId) => {
-    setSelectedPrereqs(prev =>
-      prev.includes(courseId)
-        ? prev.filter(id => id !== courseId)
-        : [...prev, courseId]
-    );
-  };
-
-  // ── Xóa môn học ──────────────────────────────────────────────────
-  const handleDelete = async (courseId) => {
-    if (!window.confirm(`Xóa môn học ${courseId}?`)) return;
+  const handleConfirmDeleteCourse = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
     try {
-      await coursesApi.delete(courseId);
+      await coursesApi.delete(deleteTarget.course_id);
+      toast.success(`Đã xóa môn học ${deleteTarget.course_id}.`);
+      setDeleteTarget(null);
       fetchData();
     } catch (err) {
-      alert("Xóa thất bại: " + (err.response?.data?.detail || err.message));
+      toast.error(extractApiError(err, "Xóa môn học thất bại."));
+    } finally {
+      setDeleting(false);
     }
   };
 
-  // ── Mở modal quản lý tiên quyết ──────────────────────────────────
   const openPrereqModal = async (course) => {
     setPrereqModal(course);
     setAddPrereqId("");
@@ -91,9 +135,11 @@ export default function CoursesPage() {
     setPrereqLoading(true);
     try {
       const res = await coursesApi.getById(course.course_id);
-      setPrereqList(res.data.prerequisites || []);
+      setPrereqList(Array.isArray(res.data?.prerequisites) ? res.data.prerequisites : []);
     } catch (err) {
-      setPrereqError("Lỗi tải tiên quyết: " + (err.response?.data?.detail || err.message));
+      setPrereqError(
+        extractApiError(err, "Không thể tải danh sách môn tiên quyết.")
+      );
     } finally {
       setPrereqLoading(false);
     }
@@ -106,354 +152,455 @@ export default function CoursesPage() {
     setPrereqError("");
   };
 
-  // ── Thêm môn tiên quyết ──────────────────────────────────────────
   const handleAddPrereq = async () => {
-    if (!addPrereqId.trim()) return;
+    if (!addPrereqId.trim() || !prereqModal) return;
     setPrereqSaving(true);
     setPrereqError("");
     try {
       await coursesApi.addPrerequisite(prereqModal.course_id, addPrereqId.trim());
+      toast.success(
+        `Đã thêm môn tiên quyết ${addPrereqId.trim()} cho ${prereqModal.course_id}.`
+      );
       setAddPrereqId("");
-      // Reload
       const res = await coursesApi.getById(prereqModal.course_id);
-      setPrereqList(res.data.prerequisites || []);
+      setPrereqList(Array.isArray(res.data?.prerequisites) ? res.data.prerequisites : []);
     } catch (err) {
-      setPrereqError(err.response?.data?.detail || err.message);
+      setPrereqError(extractApiError(err, "Không thể thêm môn tiên quyết."));
     } finally {
       setPrereqSaving(false);
     }
   };
 
-  // ── Xóa (drop) môn tiên quyết ────────────────────────────────────
-  const handleRemovePrereq = async (prereqId) => {
-    if (!window.confirm(`Bỏ môn tiên quyết "${prereqId}" khỏi "${prereqModal.course_id}"?`)) return;
+  const handleConfirmRemovePrereq = async () => {
+    if (!removePrereqTarget || !prereqModal) return;
+    setRemovingPrereq(true);
     setPrereqError("");
     try {
-      await coursesApi.removePrerequisite(prereqModal.course_id, prereqId);
-      setPrereqList(prev => prev.filter(p => p.prerequisite_course_id !== prereqId));
+      await coursesApi.removePrerequisite(
+        prereqModal.course_id,
+        removePrereqTarget
+      );
+      setPrereqList((prev) =>
+        prev.filter((p) => p.prerequisite_course_id !== removePrereqTarget)
+      );
+      toast.success(
+        `Đã gỡ môn tiên quyết ${removePrereqTarget} khỏi ${prereqModal.course_id}.`
+      );
+      setRemovePrereqTarget(null);
     } catch (err) {
-      setPrereqError(err.response?.data?.detail || err.message);
+      toast.error(extractApiError(err, "Gỡ môn tiên quyết thất bại."));
+    } finally {
+      setRemovingPrereq(false);
     }
   };
 
-  // ── Render ────────────────────────────────────────────────────────
+  const filtered = courses.filter((c) => {
+    const q = search.trim().toLowerCase();
+    if (!q) return true;
+    return (
+      c.course_id?.toLowerCase().includes(q) ||
+      c.course_name?.toLowerCase().includes(q)
+    );
+  });
+
+  const columns = [
+    {
+      key: "course_id",
+      header: "Mã học phần",
+      render: (c) => <span className="badge badge-indigo font-mono">{c.course_id}</span>,
+    },
+    {
+      key: "course_name",
+      header: "Tên môn học",
+      render: (c) => <span className="table-cell-title">{c.course_name}</span>,
+    },
+    {
+      key: "prerequisites",
+      header: "Học phần tiên quyết",
+      render: (c) => (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => openPrereqModal(c)}
+        >
+          <GitBranch size={14} aria-hidden="true" />
+          <span>Xem / Thiết lập</span>
+        </button>
+      ),
+    },
+  ];
+
+  if (isAdmin) {
+    columns.push({
+      key: "actions",
+      header: "Thao tác",
+      align: "right",
+      render: (c) => (
+        <button
+          type="button"
+          className="btn btn-danger-soft btn-sm"
+          onClick={() => setDeleteTarget(c)}
+        >
+          <Trash2 size={14} aria-hidden="true" />
+          <span>Xóa</span>
+        </button>
+      ),
+    });
+  }
+
   return (
     <div>
-      {/* Header */}
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">Môn học</h1>
-          <p className="page-subtitle">
-            Danh sách các môn học trong hệ thống
-          </p>
-        </div>
-        {isAdmin && (
-          <button className="btn btn-primary" onClick={() => { setShowForm(true); setFormError(""); }}>
-            + Thêm môn học
-          </button>
-        )}
-      </div>
+      <PageHeader
+        title="Danh mục môn học"
+        subtitle="Quản lý thông tin học phần và điều kiện học phần tiên quyết"
+        badge={<span className="badge badge-muted">{filtered.length} môn học</span>}
+        actions={
+          isAdmin && (
+            <button
+              type="button"
+              className={`btn ${showForm ? "btn-secondary" : "btn-primary"}`}
+              onClick={() => {
+                setShowForm((prev) => !prev);
+                setFormError("");
+              }}
+            >
+              {showForm ? (
+                <>
+                  <X size={16} aria-hidden="true" />
+                  <span>Đóng biểu mẫu</span>
+                </>
+              ) : (
+                <>
+                  <Plus size={16} aria-hidden="true" />
+                  <span>Thêm môn học</span>
+                </>
+              )}
+            </button>
+          )
+        }
+      />
 
-      {/* Form thêm môn học */}
       {showForm && isAdmin && (
-        <div className="card" style={{ marginBottom: "24px", borderColor: "var(--accent)" }}>
+        <section className="card form-card" aria-label="Thêm môn học mới">
           <div className="card-header">
-            <h3 className="card-title">Thêm môn học mới</h3>
+            <div className="card-title-group">
+              <h2 className="card-title">Thêm học phần mới</h2>
+              <span className="card-subtitle">
+                Khai báo mã học phần, tên môn và các học phần tiên quyết (nếu có)
+              </span>
+            </div>
           </div>
+
+          {formError && (
+            <div className="alert alert-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{formError}</span>
+            </div>
+          )}
+
           <form onSubmit={handleSave}>
-            <div style={{ display: "grid", gridTemplateColumns: "1fr 2fr", gap: "16px", marginBottom: "16px" }}>
-              <div>
-                <label className="form-label">Mã môn học *</label>
+            <div className="form-grid-1-2">
+              <div className="form-group">
+                <label className="form-label" htmlFor="new-course-id">
+                  Mã học phần *
+                </label>
                 <input
+                  id="new-course-id"
                   className="form-input"
-                  placeholder="VD: IT3007"
+                  placeholder="VD: CS101"
                   maxLength={10}
                   required
                   value={form.course_id}
-                  onChange={e => setForm(f => ({ ...f, course_id: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, course_id: e.target.value }))
+                  }
                 />
               </div>
-              <div>
-                <label className="form-label">Tên môn học *</label>
+
+              <div className="form-group">
+                <label className="form-label" htmlFor="new-course-name">
+                  Tên môn học *
+                </label>
                 <input
+                  id="new-course-name"
                   className="form-input"
                   placeholder="VD: Hệ điều hành"
                   maxLength={100}
                   required
                   value={form.course_name}
-                  onChange={e => setForm(f => ({ ...f, course_name: e.target.value }))}
+                  onChange={(e) =>
+                    setForm((f) => ({ ...f, course_name: e.target.value }))
+                  }
                 />
               </div>
             </div>
 
-            {/* Chọn môn tiên quyết */}
-            <div style={{ marginBottom: "16px" }}>
-              <label className="form-label">Môn học tiên quyết</label>
-              <div
-                style={{
-                  border: "1px solid var(--border)",
-                  borderRadius: "8px",
-                  padding: "12px",
-                  background: "var(--surface-2, rgba(255,255,255,0.03))",
-                  display: "flex",
-                  flexWrap: "wrap",
-                  gap: "8px",
-                  maxHeight: "140px",
-                  overflowY: "auto",
-                }}
-              >
+            <div className="form-group">
+              <span className="form-label">Chọn môn học tiên quyết (tùy chọn)</span>
+              <div className="prereq-picker-box">
                 {courses.length === 0 ? (
-                  <span style={{ fontSize: "13px", color: "var(--text-muted)" }}>Không có môn học nào trong hệ thống</span>
+                  <span className="text-muted">
+                    Chưa có môn học nào trong hệ thống để chọn làm tiên quyết.
+                  </span>
                 ) : (
-                  <>
-                    {/* Nhãn "Không có" – khi chưa chọn gì */}
-                    {selectedPrereqs.length === 0 && (
-                      <span style={{
-                        fontSize: "12px", color: "var(--text-muted)",
-                        fontStyle: "italic", alignSelf: "center"
-                      }}>Không có (chọn bên dưới để thêm)</span>
-                    )}
-                    {courses.map(c => (
+                  courses.map((c) => {
+                    const checked = selectedPrereqs.includes(c.course_id);
+                    return (
                       <label
                         key={c.course_id}
-                        style={{
-                          display: "flex", alignItems: "center", gap: "6px",
-                          cursor: "pointer",
-                          padding: "5px 10px",
-                          borderRadius: "6px",
-                          border: selectedPrereqs.includes(c.course_id)
-                            ? "1px solid var(--accent)"
-                            : "1px solid var(--border)",
-                          background: selectedPrereqs.includes(c.course_id)
-                            ? "rgba(99,102,241,0.15)"
-                            : "transparent",
-                          fontSize: "13px",
-                          transition: "all 0.15s",
-                          userSelect: "none",
-                        }}
+                        className={`prereq-option ${checked ? "is-selected" : ""}`}
                       >
                         <input
                           type="checkbox"
-                          style={{ accentColor: "var(--accent)", width: "14px", height: "14px" }}
-                          checked={selectedPrereqs.includes(c.course_id)}
+                          className="checkbox-input"
+                          checked={checked}
                           onChange={() => togglePrereq(c.course_id)}
                         />
-                        <code style={{ fontSize: "12px", color: "var(--accent)" }}>{c.course_id}</code>
-                        <span style={{ color: "var(--text-secondary)" }}>{c.course_name}</span>
+                        <span className="font-mono">{c.course_id}</span>
+                        <span>{c.course_name}</span>
                       </label>
-                    ))}
-                  </>
+                    );
+                  })
                 )}
               </div>
+
               {selectedPrereqs.length > 0 && (
-                <div style={{ marginTop: "6px", fontSize: "12px", color: "var(--text-muted)" }}>
-                  Đã chọn: {selectedPrereqs.join(", ")} &nbsp;
+                <div className="prereq-selected-bar">
+                  <span>Đã chọn ({selectedPrereqs.length}):</span>
+                  <strong>{selectedPrereqs.join(", ")}</strong>
                   <button
                     type="button"
-                    style={{ fontSize: "11px", color: "var(--danger)", background: "none", border: "none", cursor: "pointer", padding: 0 }}
+                    className="btn btn-ghost btn-sm"
                     onClick={() => setSelectedPrereqs([])}
                   >
-                    ✕ Bỏ chọn tất cả
+                    <X size={13} aria-hidden="true" />
+                    <span>Bỏ chọn tất cả</span>
                   </button>
                 </div>
               )}
             </div>
 
-            {formError && (
-              <div style={{ color: "var(--danger)", fontSize: "13px", marginBottom: "12px" }}> {formError}</div>
-            )}
-            <div style={{ display: "flex", gap: "10px" }}>
+            <div className="form-actions">
               <button type="submit" className="btn btn-primary" disabled={saving}>
-                {saving ? "Đang lưu..." : "✓ Lưu"}
+                <Save size={15} aria-hidden="true" />
+                <span>{saving ? "Đang lưu..." : "Lưu môn học"}</span>
               </button>
               <button
                 type="button"
-                className="btn btn-ghost"
-                onClick={() => { setShowForm(false); setSelectedPrereqs([]); }}
+                className="btn btn-secondary"
+                onClick={() => {
+                  setShowForm(false);
+                  setSelectedPrereqs([]);
+                }}
+                disabled={saving}
               >
                 Hủy
               </button>
             </div>
           </form>
-        </div>
+        </section>
       )}
 
-      {error && <div style={{ color: "var(--danger)", marginBottom: "16px" }}>{error}</div>}
-
-      {/* Bảng danh sách môn học */}
-      <div className="card">
-        <div className="card-header">
-          <h3 className="card-title">Danh sách môn học ({courses.length})</h3>
-        </div>
-        {loading ? (
-          <div className="loading-page"><div className="spinner" /></div>
-        ) : (
-          <div className="table-wrapper">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>Mã môn</th>
-                  <th>Tên môn học</th>
-                  <th>Môn tiên quyết</th>
-                  {isAdmin && <th>Hành động</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {courses.length === 0 ? (
-                  <tr><td colSpan={4} style={{ textAlign: "center", color: "var(--text-muted)", padding: "32px" }}>
-                    Chưa có môn học nào
-                  </td></tr>
-                ) : courses.map(c => (
-                  <tr key={c.course_id}>
-                    <td><code style={{ fontSize: "13px" }}>{c.course_id}</code></td>
-                    <td style={{ fontWeight: 500 }}>{c.course_name}</td>
-                    <td>
-                      {/* Hiển thị số lượng tiên quyết, click để quản lý */}
-                      <button
-                        className="btn btn-ghost"
-                        style={{ fontSize: "12px", padding: "4px 10px" }}
-                        onClick={() => openPrereqModal(c)}
-                        title="Quản lý môn tiên quyết"
-                      >
-                        🔗 Tiên quyết
-                      </button>
-                    </td>
-                    {isAdmin && (
-                      <td>
-                        <button
-                          className="btn btn-ghost"
-                          style={{ fontSize: "12px", padding: "4px 10px", color: "var(--danger)" }}
-                          onClick={() => handleDelete(c.course_id)}
-                        >
-                           Xóa
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+      <div className="toolbar">
+        <div className="toolbar-group">
+          <div className="toolbar-search">
+            <Search className="search-icon" size={16} aria-hidden="true" />
+            <input
+              type="search"
+              className="form-input"
+              placeholder="Tìm theo mã học phần hoặc tên môn học..."
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Tìm kiếm môn học"
+            />
           </div>
-        )}
+          {search && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setSearch("")}
+            >
+              <X size={14} aria-hidden="true" />
+              <span>Xóa tìm kiếm</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* ── Modal quản lý môn tiên quyết ── */}
+      <DataTable
+        columns={columns}
+        data={filtered}
+        rowKey="course_id"
+        loading={loading}
+        loadingText="Đang tải danh mục môn học..."
+        error={error}
+        onRetry={fetchData}
+        emptyIcon={Library}
+        emptyTitle={
+          search ? "Không tìm thấy môn học phù hợp" : "Chưa có môn học nào"
+        }
+        emptyDescription={
+          search
+            ? "Thử tìm kiếm với mã học phần hoặc từ khóa khác."
+            : isAdmin
+            ? "Nhấn nút Thêm môn học để khởi tạo danh mục học phần."
+            : "Danh mục môn học hiện đang trống."
+        }
+        emptyAction={
+          !search &&
+          isAdmin && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setShowForm(true)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>Thêm môn học</span>
+            </button>
+          )
+        }
+      />
+
+      {/* Modal quản lý học phần tiên quyết */}
       {prereqModal && (
-        <div
-          style={{
-            position: "fixed", inset: 0, zIndex: 1000,
-            background: "rgba(0,0,0,0.6)", backdropFilter: "blur(4px)",
-            display: "flex", alignItems: "center", justifyContent: "center",
-          }}
-          onClick={e => { if (e.target === e.currentTarget) closePrereqModal(); }}
+        <Modal
+          open
+          title="Học phần tiên quyết"
+          subtitle={`${prereqModal.course_id} — ${prereqModal.course_name}`}
+          onClose={closePrereqModal}
+          footer={
+            <button
+              type="button"
+              className="btn btn-secondary"
+              onClick={closePrereqModal}
+            >
+              Đóng
+            </button>
+          }
         >
-          <div
-            className="card"
-            style={{
-              width: "100%", maxWidth: "540px", margin: "16px",
-              background: "var(--surface)", border: "1px solid var(--border)",
-              borderRadius: "12px", padding: "0",
-              boxShadow: "0 24px 60px rgba(0,0,0,0.5)",
-            }}
-          >
-            {/* Modal header */}
-            <div className="card-header" style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
-              <div>
-                <h3 className="card-title">Môn tiên quyết</h3>
-                <p style={{ color: "var(--text-muted)", fontSize: "12px", marginTop: "2px" }}>
-                  Môn học: <strong style={{ color: "var(--text-primary)" }}>{prereqModal.course_id} – {prereqModal.course_name}</strong>
-                </p>
-              </div>
-              <button className="btn btn-ghost" style={{ padding: "4px 8px", fontSize: "16px" }} onClick={closePrereqModal}>✕</button>
+          {prereqError && (
+            <div className="alert alert-error" role="alert">
+              <AlertCircle size={18} aria-hidden="true" />
+              <span>{prereqError}</span>
             </div>
+          )}
 
-            {/* Body */}
-            <div style={{ padding: "16px 20px 20px" }}>
-              {prereqError && (
-                <div style={{ color: "var(--danger)", fontSize: "13px", marginBottom: "12px" }}> {prereqError}</div>
-              )}
-
-              {/* Thêm tiên quyết (admin only) */}
-              {isAdmin && (
-                <div style={{ display: "flex", gap: "8px", marginBottom: "20px" }}>
-                  <select
-                    className="form-input"
-                    style={{ flex: 1 }}
-                    value={addPrereqId}
-                    onChange={e => setAddPrereqId(e.target.value)}
-                  >
-                    <option value="">-- Chọn môn tiên quyết --</option>
-                    {courses
-                      .filter(c =>
+          {isAdmin && (
+            <div className="form-group">
+              <label className="form-label" htmlFor="add-prereq-select">
+                Thêm học phần tiên quyết
+              </label>
+              <div className="form-actions">
+                <select
+                  id="add-prereq-select"
+                  className="form-select toolbar-select"
+                  value={addPrereqId}
+                  onChange={(e) => setAddPrereqId(e.target.value)}
+                >
+                  <option value="">Chọn học phần</option>
+                  {courses
+                    .filter(
+                      (c) =>
                         c.course_id !== prereqModal.course_id &&
-                        !prereqList.some(p => p.prerequisite_course_id === c.course_id)
-                      )
-                      .map(c => (
-                        <option key={c.course_id} value={c.course_id}>
-                          {c.course_id} – {c.course_name}
-                        </option>
-                      ))
-                    }
-                  </select>
-                  <button
-                    className="btn btn-primary"
-                    style={{ whiteSpace: "nowrap" }}
-                    disabled={!addPrereqId || prereqSaving}
-                    onClick={handleAddPrereq}
-                  >
-                    {prereqSaving ? "..." : "+ Thêm"}
-                  </button>
-                </div>
-              )}
-
-              {/* Danh sách tiên quyết hiện có */}
-              {prereqLoading ? (
-                <div style={{ textAlign: "center", padding: "24px" }}><div className="spinner" /></div>
-              ) : prereqList.length === 0 ? (
-                <div style={{ textAlign: "center", color: "var(--text-muted)", padding: "24px", fontSize: "14px" }}>
-                  Chưa có môn tiên quyết nào
-                </div>
-              ) : (
-                <div style={{ display: "flex", flexDirection: "column", gap: "8px" }}>
-                  {prereqList.map(p => (
-                    <div
-                      key={p.prerequisite_course_id}
-                      style={{
-                        display: "flex", alignItems: "center", justifyContent: "space-between",
-                        padding: "10px 14px",
-                        background: "var(--surface-2, rgba(255,255,255,0.04))",
-                        border: "1px solid var(--border)",
-                        borderRadius: "8px",
-                      }}
-                    >
-                      <div>
-                        <code style={{ fontSize: "13px", color: "var(--accent)" }}>
-                          {p.prerequisite_course_id}
-                        </code>
-                        {p.prerequisite_course_name && (
-                          <span style={{ marginLeft: "8px", fontSize: "13px", color: "var(--text-secondary)" }}>
-                            – {p.prerequisite_course_name}
-                          </span>
-                        )}
-                      </div>
-                      {isAdmin && (
-                        <button
-                          className="btn btn-ghost"
-                          style={{ fontSize: "12px", padding: "3px 8px", color: "var(--danger)" }}
-                          onClick={() => handleRemovePrereq(p.prerequisite_course_id)}
-                          title="Bỏ môn tiên quyết này"
-                        >
-                           Bỏ
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              )}
+                        !prereqList.some(
+                          (p) => p.prerequisite_course_id === c.course_id
+                        )
+                    )
+                    .map((c) => (
+                      <option key={c.course_id} value={c.course_id}>
+                        {c.course_id} — {c.course_name}
+                      </option>
+                    ))}
+                </select>
+                <button
+                  type="button"
+                  className="btn btn-primary"
+                  disabled={!addPrereqId || prereqSaving}
+                  onClick={handleAddPrereq}
+                >
+                  <Plus size={15} aria-hidden="true" />
+                  <span>{prereqSaving ? "Đang thêm..." : "Thêm"}</span>
+                </button>
+              </div>
             </div>
-          </div>
-        </div>
+          )}
+
+          {prereqLoading ? (
+            <div className="loading-page" role="status">
+              <span className="spinner" aria-hidden="true" />
+              <span>Đang tải điều kiện tiên quyết...</span>
+            </div>
+          ) : prereqList.length === 0 ? (
+            <EmptyState
+              icon={GitBranch}
+              title="Không có môn tiên quyết"
+              description="Sinh viên có thể đăng ký trực tiếp học phần này mà không cần điều kiện tiên quyết."
+              compact
+            />
+          ) : (
+            <div className="prereq-list">
+              {prereqList.map((p) => (
+                <div key={p.prerequisite_course_id} className="prereq-row">
+                  <div>
+                    <span className="badge badge-indigo font-mono">
+                      {p.prerequisite_course_id}
+                    </span>
+                    {p.prerequisite_course_name && (
+                      <span className="program-name">
+                        {" "}
+                        — {p.prerequisite_course_name}
+                      </span>
+                    )}
+                  </div>
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      className="btn btn-danger-soft btn-sm"
+                      onClick={() =>
+                        setRemovePrereqTarget(p.prerequisite_course_id)
+                      }
+                    >
+                      <Trash2 size={13} aria-hidden="true" />
+                      <span>Gỡ</span>
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          )}
+        </Modal>
       )}
+
+      {/* Xác nhận xóa môn học */}
+      <ConfirmDialog
+        open={Boolean(deleteTarget)}
+        title="Xóa môn học"
+        message={
+          deleteTarget
+            ? `Bạn có chắc chắn muốn xóa môn học "${deleteTarget.course_name}" (${deleteTarget.course_id})?`
+            : ""
+        }
+        note="Không thể xóa học phần nếu đang có lớp học phần hoặc dữ liệu đăng ký phụ thuộc."
+        confirmLabel="Xóa môn học"
+        loading={deleting}
+        onConfirm={handleConfirmDeleteCourse}
+        onCancel={() => setDeleteTarget(null)}
+      />
+
+      {/* Xác nhận gỡ môn tiên quyết */}
+      <ConfirmDialog
+        open={Boolean(removePrereqTarget)}
+        title="Gỡ môn tiên quyết"
+        message={
+          removePrereqTarget && prereqModal
+            ? `Gỡ học phần tiên quyết "${removePrereqTarget}" khỏi môn "${prereqModal.course_id}"?`
+            : ""
+        }
+        confirmLabel="Gỡ tiên quyết"
+        loading={removingPrereq}
+        onConfirm={handleConfirmRemovePrereq}
+        onCancel={() => setRemovePrereqTarget(null)}
+      />
     </div>
   );
 }

@@ -1,67 +1,84 @@
-/**
- * Layout - Bố cục chính của app (Sidebar + Topbar + Content)
- */
+import { useState, useEffect } from "react";
 import { Outlet, useLocation } from "react-router-dom";
 import Sidebar from "./Sidebar";
-import { Search, Bell, User as UserIcon } from "lucide-react";
-import { useAuth } from "../../context/AuthContext";
+import Topbar from "./Topbar";
 
-// Map path → tên trang hiển thị trên Topbar
-const PAGE_TITLES = {
-  "/dashboard":  "Tổng quan",
-  "/profile":    "Hồ sơ cá nhân",
-  "/timetable":  "Thời khóa biểu",
-  "/users":      "Quản lý người dùng",
-  "/students":   "Quản lý sinh viên",
-  "/teachers":   "Quản lý giáo viên",
-  "/curriculum": "Chương trình đào tạo",
-  "/courses":    "Môn học",
-  "/classes":    "Lớp học",
-  "/enrollments":"Đăng ký học tập",
-  "/grading":    "Nhập điểm",
-  "/attendance": "Điểm danh",
-  "/documents":  "Tài liệu học tập",
-  "/assignments":"Bài tập",
-  "/logs":       "Nhật ký hệ thống",
-};
+const SIDEBAR_STORAGE_KEY = "paradis_sidebar_collapsed";
 
 export default function Layout() {
   const location = useLocation();
-  const { isTeacher } = useAuth();
+  const [isCollapsed, setIsCollapsed] = useState(() => {
+    try {
+      return localStorage.getItem(SIDEBAR_STORAGE_KEY) === "true";
+    } catch {
+      return false;
+    }
+  });
+  const [isMobileOpen, setIsMobileOpen] = useState(false);
 
-  // Tìm tên trang từ path hiện tại
-  let pageTitle = Object.entries(PAGE_TITLES).find(([path]) =>
-    location.pathname.startsWith(path)
-  )?.[1] || "Paradis";
+  // Tự đóng ngăn kéo mobile khi chuyển trang
+  useEffect(() => {
+    setIsMobileOpen(false);
+  }, [location.pathname]);
 
-  if (location.pathname.startsWith("/grading") && !isTeacher) {
-    pageTitle = "Bảng điểm";
-  }
+  // Hỗ trợ đóng ngăn kéo mobile bằng phím Escape và khóa cuộn nền
+  useEffect(() => {
+    if (!isMobileOpen) return undefined;
+
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (e) => {
+      if (e.key === "Escape") {
+        setIsMobileOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [isMobileOpen]);
+
+  const handleToggleCollapse = () => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem(SIDEBAR_STORAGE_KEY, String(next));
+      } catch {
+        // Bỏ qua lỗi ghi localStorage
+      }
+      return next;
+    });
+  };
 
   return (
-    <div className="app-layout">
-      <Sidebar />
+    <div className={`app-layout ${isCollapsed ? "is-collapsed" : ""}`}>
+      <a href="#main-content" className="skip-link">
+        Bỏ qua điều hướng, đến nội dung chính
+      </a>
+
+      <div
+        className={`sidebar-backdrop ${isMobileOpen ? "is-visible" : ""}`}
+        onClick={() => setIsMobileOpen(false)}
+        aria-hidden="true"
+      />
+
+      <Sidebar
+        isCollapsed={isCollapsed}
+        onToggleCollapse={handleToggleCollapse}
+        isMobileOpen={isMobileOpen}
+        onCloseMobile={() => setIsMobileOpen(false)}
+      />
 
       <div className="main-content">
-        {/* Topbar */}
-        <header className="topbar">
-          <h1 className="topbar-title">{pageTitle}</h1>
-          <div className="topbar-actions">
-            <div className="search-input-wrapper" style={{ margin: 0, minWidth: 200, width: 400, position: 'relative' }}>
-              <Search className="search-icon" size={20} />
-              <input type="text" className="form-input" placeholder="Tìm kiếm..." style={{ height: 48, paddingLeft: 44, borderRadius: 24, fontSize: 16 }} />
-            </div>
-            <button className="topbar-btn" style={{ width: 44, height: 44 }}>
-              <Bell size={22} />
-            </button>
-            <button className="topbar-btn" style={{ width: 44, height: 44, background: "var(--accent-light)", color: "var(--accent)" }}>
-              <UserIcon size={22} />
-            </button>
-          </div>
-        </header>
+        <Topbar
+          isMobileOpen={isMobileOpen}
+          onOpenMobileMenu={() => setIsMobileOpen(true)}
+        />
 
-        {/* Page content - Outlet render page component tương ứng */}
-        <main className="page-container">
+        <main id="main-content" className="page-container" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

@@ -1,15 +1,27 @@
 /**
- * Trang Thời khóa biểu
- * - TEACHER: Xem lịch dạy của mình (các lớp được gán)
- * - STUDENT: Xem lịch học của mình (các lớp đã đăng ký)
- * Hiển thị dạng lưới: cột = Thứ (2-7), hàng = Tiết (1-12)
+ * Trang Thời khóa biểu (TimetablePage)
+ * - Giảng viên: Lịch giảng dạy của bản thân
+ * - Sinh viên: Lịch học các lớp đã đăng ký
+ * - Quản trị viên: Tổng quan lịch học toàn hệ thống
+ * - Desktop: Lưới Thứ × Tiết (mỗi môn một màu cố định) + chế độ xem Theo ngày
+ * - Mobile (< 768px): Tự động chuyển sang danh sách nhóm theo từng ngày trong tuần
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback, useMemo } from "react";
+import {
+  Calendar,
+  LayoutGrid,
+  List,
+  Clock,
+  MapPin,
+  RefreshCw,
+  AlertCircle,
+} from "lucide-react";
 import { classesApi } from "../../api";
 import { useAuth } from "../../context/AuthContext";
+import { PageHeader, EmptyState } from "../../components/UI";
 
-// ── Constants ────────────────────────────────────────────────
 const DAYS = ["2", "3", "4", "5", "6", "7"];
+
 const DAY_LABELS = {
   "2": "Thứ Hai",
   "3": "Thứ Ba",
@@ -19,15 +31,23 @@ const DAY_LABELS = {
   "7": "Thứ Bảy",
 };
 
+const DAY_SHORT = {
+  "2": "T2",
+  "3": "T3",
+  "4": "T4",
+  "5": "T5",
+  "6": "T6",
+  "7": "T7",
+};
+
 const MORNING_PERIODS = [1, 2, 3, 4, 5, 6];
 const AFTERNOON_PERIODS = [7, 8, 9, 10, 11, 12];
 
-// Giờ học theo tiết
 const PERIOD_TIMES = {
-  1: "7:00 – 7:50",
-  2: "7:50 – 8:40",
-  3: "8:40 – 9:30",
-  4: "9:40 – 10:30",
+  1: "07:00 – 07:50",
+  2: "07:50 – 08:40",
+  3: "08:40 – 09:30",
+  4: "09:40 – 10:30",
   5: "10:30 – 11:20",
   6: "11:20 – 12:10",
   7: "13:00 – 13:50",
@@ -38,484 +58,406 @@ const PERIOD_TIMES = {
   12: "17:20 – 18:10",
 };
 
-// Màu accent cho từng môn (cycle) - refined warm professional palette
-const COLORS = [
-  { bg: "#FFF0E6", border: "#EA580C", text: "#9A3412" }, // Orange
-  { bg: "#FBE9E7", border: "#9F2D20", text: "#7F1D1D" }, // Brick red
-  { bg: "#E8F5EE", border: "#16A34A", text: "#166534" }, // Green
-  { bg: "#E8F1FB", border: "#2563EB", text: "#1E40AF" }, // Blue
-];
+const TONE_COUNT = 6;
 
-// ── Timetable Grid ────────────────────────────────────────────
-function TimetableGrid({ classes }) {
-  // Map: day_of_week → list of classes that overlap that day
-  const getClassesForCell = (day, period) =>
-    classes.filter(
-      (c) =>
-        c.day_of_week === day &&
-        c.start_period <= period &&
-        c.end_period >= period
-    );
-
-  // Gán màu theo course_id
-  const colorMap = {};
-  let ci = 0;
-  classes.forEach((c) => {
-    if (!colorMap[c.course_id]) {
-      colorMap[c.course_id] = COLORS[ci % COLORS.length];
-      ci++;
+function buildCourseToneMap(classes) {
+  const map = {};
+  let index = 0;
+  classes.forEach((cls) => {
+    const key = cls.course_id || cls.class_id;
+    if (key && map[key] === undefined) {
+      map[key] = `course-tone-${index % TONE_COUNT}`;
+      index += 1;
     }
   });
-
-  // Determine which cells are "continuation" (not the first period of a class)
-  const isFirstPeriod = (cls, period) => cls.start_period === period;
-
-  const renderPeriodRows = (periods) =>
-    periods.map((period) => (
-      <tr key={period}>
-        {/* Tiết label */}
-        <td
-          style={{
-            padding: "8px 12px",
-            textAlign: "center",
-            whiteSpace: "nowrap",
-            borderRight: "1px solid var(--border)",
-            borderBottom: "1px solid var(--border)",
-            background: "var(--bg-secondary)",
-            position: "sticky",
-            left: 0,
-            zIndex: 1,
-            minWidth: 120,
-          }}
-        >
-          <div style={{ fontSize: 14, fontWeight: 600, color: "var(--text-primary)" }}>
-            Tiết {period}
-          </div>
-          <div style={{ fontSize: 13, color: "var(--text-secondary)", marginTop: 4 }}>
-            {PERIOD_TIMES[period]}
-          </div>
-        </td>
-
-        {/* Ô cho từng thứ */}
-        {DAYS.map((day) => {
-          const matches = getClassesForCell(day, period);
-          return (
-            <td
-              key={day}
-              style={{
-                padding: 4,
-                verticalAlign: "top",
-                border: "1px solid var(--border)",
-                borderBottom: "1px solid var(--border)",
-                minWidth: 150,
-                minHeight: 60,
-                background:
-                  matches.length > 0
-                    ? colorMap[matches[0].course_id]?.bg
-                    : "transparent",
-              }}
-            >
-              {matches
-                .filter((c) => isFirstPeriod(c, period))
-                .map((c) => {
-                  const col = colorMap[c.course_id] || COLORS[0];
-                  return (
-                    <div
-                      key={c.class_id}
-                      style={{
-                        borderLeft: `4px solid ${col.border}`,
-                        padding: "8px 12px",
-                        background: col.bg,
-                      }}
-                    >
-                      <div
-                        style={{
-                          fontSize: 14,
-                          fontWeight: 600,
-                          color: col.text,
-                          lineHeight: 1.3,
-                          marginBottom: 4,
-                        }}
-                      >
-                        {c.course_name || c.course_id}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 500,
-                          color: col.text,
-                          opacity: 0.9,
-                        }}
-                      >
-                        {c.class_id}
-                      </div>
-                      <div
-                        style={{
-                          fontSize: 13,
-                          fontWeight: 500,
-                          color: col.text,
-                          opacity: 0.9,
-                          marginTop: 4,
-                        }}
-                      >
-                        Tiết {c.start_period}–{c.end_period}
-                        {c.room && `  •  ${c.room}`}
-                      </div>
-                    </div>
-                  );
-                })}
-            </td>
-          );
-        })}
-      </tr>
-    ));
-
-  if (classes.filter((c) => c.day_of_week && c.start_period).length === 0) {
-    return (
-      <div className="empty-state">
-        <div className="empty-state-icon">📅</div>
-        <h3>Chưa có lịch học</h3>
-        <p style={{ color: "var(--text-secondary)", marginTop: 8 }}>
-          Các lớp cần được cài đặt thứ và tiết học bởi Admin.
-        </p>
-      </div>
-    );
-  }
-
-  return (
-    <div style={{ overflowX: "auto" }}>
-      <table
-        style={{
-          borderCollapse: "collapse",
-          width: "100%",
-          minWidth: 900,
-          fontSize: 13,
-        }}
-      >
-        <thead>
-          <tr>
-            <th
-              style={{
-                padding: "12px 16px",
-                textAlign: "center",
-                background: "#F5F3F0",
-                border: "1px solid var(--border)",
-                position: "sticky",
-                left: 0,
-                zIndex: 2,
-                color: "#44403C",
-                fontSize: 14,
-                fontWeight: 600,
-                minWidth: 120,
-              }}
-            >
-              Tiết / Thứ
-            </th>
-            {DAYS.map((d) => (
-              <th
-                key={d}
-                style={{
-                  padding: "12px 16px",
-                  textAlign: "center",
-                  background: "#F5F3F0",
-                  border: "1px solid var(--border)",
-                  color: "#44403C",
-                  fontWeight: 600,
-                  fontSize: 14,
-                }}
-              >
-                {DAY_LABELS[d]}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {/* BUỔI SÁNG */}
-          <tr>
-            <td
-              colSpan={DAYS.length + 1}
-              style={{
-                padding: "10px 16px",
-                background: "#FFF7ED",
-                color: "#C2410C",
-                fontWeight: 600,
-                fontSize: 14,
-                letterSpacing: "0.5px",
-                borderTop: "2px solid #EA580C",
-                borderBottom: "1px solid var(--border)",
-                borderLeft: "1px solid var(--border)",
-                borderRight: "1px solid var(--border)",
-              }}
-            >
-              BUỔI SÁNG — Tiết 1 đến 6
-            </td>
-          </tr>
-          {renderPeriodRows(MORNING_PERIODS)}
-
-          {/* BUỔI CHIỀU */}
-          <tr>
-            <td
-              colSpan={DAYS.length + 1}
-              style={{
-                padding: "10px 16px",
-                background: "#F5F1EC",
-                color: "#9F2D20",
-                fontWeight: 600,
-                fontSize: 14,
-                letterSpacing: "0.5px",
-                borderTop: "2px solid #9F2D20",
-                borderBottom: "1px solid var(--border)",
-                borderLeft: "1px solid var(--border)",
-                borderRight: "1px solid var(--border)",
-              }}
-            >
-              BUỔI CHIỀU — Tiết 7 đến 12
-            </td>
-          </tr>
-          {renderPeriodRows(AFTERNOON_PERIODS)}
-        </tbody>
-      </table>
-    </div>
-  );
+  return map;
 }
 
-// ── Legend ────────────────────────────────────────────────────
-function ClassLegend({ classes }) {
-  const unique = [];
-  const seen = new Set();
-  for (const c of classes) {
-    if (!seen.has(c.class_id)) {
-      seen.add(c.class_id);
-      unique.push(c);
-    }
-  }
-  if (unique.length === 0) return null;
+function getPeriodTimeRange(startPeriod, endPeriod) {
+  if (!startPeriod) return "";
+  const startStr = PERIOD_TIMES[startPeriod]?.split("–")[0]?.trim();
+  const endStr = PERIOD_TIMES[endPeriod || startPeriod]?.split("–")[1]?.trim();
+  return startStr && endStr ? `${startStr} – ${endStr}` : "";
+}
 
-  const colorMap = {};
-  let ci = 0;
-  classes.forEach((c) => {
-    if (!colorMap[c.course_id]) {
-      colorMap[c.course_id] = COLORS[ci % COLORS.length];
-      ci++;
-    }
-  });
+/* ── Chú giải màu môn học ──────────────────────────────────────── */
+function CourseLegend({ classes, toneMap }) {
+  const uniqueClasses = useMemo(() => {
+    const seen = new Set();
+    return classes.filter((c) => {
+      const k = `${c.course_id}-${c.class_id}`;
+      if (seen.has(k)) return false;
+      seen.add(k);
+      return true;
+    });
+  }, [classes]);
 
-  const DAY_LABELS_SHORT = { "2":"T2","3":"T3","4":"T4","5":"T5","6":"T6","7":"T7" };
+  if (uniqueClasses.length === 0) return null;
 
   return (
-    <div
-      className="card"
-      style={{ padding: "16px 20px", marginBottom: 24 }}
-    >
-      <h4 style={{ fontSize: 14, fontWeight: 600, color: "var(--text-secondary)", marginBottom: 16 }}>
-         Danh sách lớp học
-      </h4>
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
-        {unique.map((c) => {
-          const col = colorMap[c.course_id] || COLORS[0];
+    <section className="card" aria-label="Danh sách lớp học phần">
+      <div className="card-header">
+        <div className="card-title-group">
+          <h2 className="card-title">Danh sách học phần ({uniqueClasses.length})</h2>
+          <span className="card-subtitle">Mỗi môn học được phân biệt bằng một màu riêng</span>
+        </div>
+      </div>
+
+      <div className="timetable-legend-list">
+        {uniqueClasses.map((cls) => {
+          const toneClass = toneMap[cls.course_id || cls.class_id] || "course-tone-0";
           return (
             <div
-              key={c.class_id}
-              style={{
-                display: "flex",
-                alignItems: "center",
-                gap: 12,
-                background: col.bg,
-                border: `1px solid ${col.border}`,
-                borderRadius: 8,
-                padding: "10px 16px",
-                minHeight: 44,
-              }}
+              key={`${cls.course_id}-${cls.class_id}`}
+              className={`timetable-legend-chip ${toneClass}`}
             >
-              <div
-                style={{
-                  width: 12,
-                  height: 12,
-                  borderRadius: "50%",
-                  background: col.border,
-                  flexShrink: 0,
-                }}
-              />
+              <span className="timetable-legend-dot" aria-hidden="true" />
               <div>
-                <div style={{ fontSize: 14, fontWeight: 600, color: col.text }}>
-                  {c.course_name || c.course_id}
+                <div className="timetable-legend-name">
+                  {cls.course_name || cls.course_id} ({cls.class_id})
                 </div>
-                <div style={{ color: col.text, opacity: 0.9, fontSize: 13, marginTop: 4 }}>
-                  {c.class_id}
-                  {c.day_of_week && c.start_period
-                    ? ` · ${DAY_LABELS_SHORT[c.day_of_week]} Tiết ${c.start_period}–${c.end_period}`
-                    : " · Chưa có lịch"}
-                  {c.room && ` · Phòng ${c.room}`}
+                <div className="timetable-legend-meta">
+                  {cls.day_of_week && cls.start_period
+                    ? `${DAY_SHORT[cls.day_of_week] || cls.day_of_week} · Tiết ${cls.start_period}–${
+                        cls.end_period || cls.start_period
+                      }`
+                    : "Chưa xếp lịch"}
+                  {cls.room ? ` · Phòng ${cls.room}` : ""}
                 </div>
               </div>
             </div>
           );
         })}
       </div>
+    </section>
+  );
+}
+
+/* ── Dạng lưới Thứ × Tiết (Desktop) ────────────────────────────── */
+function TimetableGrid({ classes, toneMap }) {
+  const scheduled = classes.filter((c) => c.day_of_week && c.start_period);
+
+  if (scheduled.length === 0) {
+    return (
+      <EmptyState
+        icon={Calendar}
+        title="Chưa có lịch học được xếp tiết"
+        description="Các lớp học phần sẽ hiển thị trên lưới ngay sau khi Quản trị viên thiết lập thứ và tiết học."
+      />
+    );
+  }
+
+  const getMatches = (day, period) =>
+    scheduled.filter((c) => {
+      const start = Number(c.start_period);
+      const end = Number(c.end_period || c.start_period);
+      return String(c.day_of_week) === day && start <= period && end >= period;
+    });
+
+  const renderSessionRows = (periods) =>
+    periods.map((period) => (
+      <tr key={period}>
+        <td className="timetable-period-cell">
+          <div className="timetable-period-name">Tiết {period}</div>
+          <div className="timetable-period-time">{PERIOD_TIMES[period]}</div>
+        </td>
+
+        {DAYS.map((day) => {
+          const matches = getMatches(day, period);
+          const starters = matches.filter((c) => Number(c.start_period) === period);
+          const primary = matches[0];
+          const toneClass = primary
+            ? toneMap[primary.course_id || primary.class_id] || "course-tone-0"
+            : "";
+
+          return (
+            <td
+              key={day}
+              className={`timetable-slot-td ${
+                matches.length > 0 ? `is-occupied ${toneClass}` : ""
+              }`}
+            >
+              {starters.map((cls) => {
+                const itemTone =
+                  toneMap[cls.course_id || cls.class_id] || "course-tone-0";
+                const endP = cls.end_period || cls.start_period;
+                return (
+                  <div
+                    key={`${cls.course_id}-${cls.class_id}`}
+                    className={`timetable-class-block ${itemTone}`}
+                  >
+                    <div className="timetable-class-title">
+                      {cls.course_name || cls.course_id}
+                    </div>
+                    <div className="timetable-class-code">{cls.class_id}</div>
+                    <div className="timetable-class-meta">
+                      Tiết {cls.start_period}
+                      {endP !== cls.start_period ? `–${endP}` : ""}
+                      {cls.room ? ` · ${cls.room}` : ""}
+                    </div>
+                  </div>
+                );
+              })}
+            </td>
+          );
+        })}
+      </tr>
+    ));
+
+  return (
+    <div className="timetable-grid-card">
+      <div className="timetable-scroll">
+        <table className="timetable-table" aria-label="Bảng thời khóa biểu theo thứ và tiết">
+          <thead>
+            <tr>
+              <th scope="col">Tiết / Thứ</th>
+              {DAYS.map((day) => (
+                <th key={day} scope="col">
+                  {DAY_LABELS[day]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            <tr className="timetable-session-banner is-morning">
+              <td colSpan={DAYS.length + 1}>Buổi sáng — Tiết 1 đến Tiết 6</td>
+            </tr>
+            {renderSessionRows(MORNING_PERIODS)}
+
+            <tr className="timetable-session-banner is-afternoon">
+              <td colSpan={DAYS.length + 1}>Buổi chiều — Tiết 7 đến Tiết 12</td>
+            </tr>
+            {renderSessionRows(AFTERNOON_PERIODS)}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }
 
-// ── Main Page ─────────────────────────────────────────────────
+/* ── Danh sách theo ngày (Mặc định trên Mobile & Chế độ danh sách) ── */
+function DayScheduleList({ classes, toneMap }) {
+  if (classes.length === 0) {
+    return (
+      <EmptyState
+        icon={Calendar}
+        title="Chưa có lớp học nào"
+        description="Thời khóa biểu của bạn hiện đang trống."
+      />
+    );
+  }
+
+  const groupedByDay = DAYS.map((day) => ({
+    day,
+    label: DAY_LABELS[day],
+    items: classes
+      .filter((c) => String(c.day_of_week) === day)
+      .sort((a, b) => Number(a.start_period || 99) - Number(b.start_period || 99)),
+  })).filter((g) => g.items.length > 0);
+
+  const unscheduled = classes.filter((c) => !c.day_of_week || !c.start_period);
+
+  return (
+    <div className="day-schedule-stack">
+      {groupedByDay.map((group) => (
+        <section key={group.day} className="day-schedule-card">
+          <div className="day-schedule-header">
+            <h3 className="day-schedule-title">
+              <Calendar size={16} aria-hidden="true" />
+              <span>{group.label}</span>
+            </h3>
+            <span className="badge badge-muted">{group.items.length} lớp</span>
+          </div>
+
+          <div className="day-schedule-items">
+            {group.items.map((cls) => {
+              const toneClass =
+                toneMap[cls.course_id || cls.class_id] || "course-tone-0";
+              const endP = cls.end_period || cls.start_period;
+              const timeStr = getPeriodTimeRange(cls.start_period, endP);
+
+              return (
+                <div
+                  key={`${cls.course_id}-${cls.class_id}`}
+                  className={`day-class-card ${toneClass}`}
+                >
+                  <div>
+                    <div className="day-class-name">
+                      {cls.course_name || cls.course_id}
+                    </div>
+                    <div className="day-class-sub">
+                      <span>
+                        <Clock size={13} aria-hidden="true" />
+                      </span>
+                      <span>
+                        Tiết {cls.start_period}
+                        {endP !== cls.start_period ? `–${endP}` : ""}
+                        {timeStr ? ` (${timeStr})` : ""}
+                      </span>
+                      {cls.room && (
+                        <span>
+                          · <MapPin size={13} aria-hidden="true" /> Phòng {cls.room}
+                        </span>
+                      )}
+                      {cls.semester && <span>· Học kỳ {cls.semester}</span>}
+                    </div>
+                  </div>
+                  <span className="code-chip">{cls.class_id}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ))}
+
+      {unscheduled.length > 0 && (
+        <section className="day-schedule-card">
+          <div className="day-schedule-header">
+            <h3 className="day-schedule-title">Lớp chưa xếp thứ / tiết</h3>
+            <span className="badge badge-warning">{unscheduled.length} lớp</span>
+          </div>
+          <div className="day-schedule-items">
+            {unscheduled.map((cls) => {
+              const toneClass =
+                toneMap[cls.course_id || cls.class_id] || "course-tone-0";
+              return (
+                <div
+                  key={`${cls.course_id}-${cls.class_id}`}
+                  className={`day-class-card ${toneClass}`}
+                >
+                  <div>
+                    <div className="day-class-name">
+                      {cls.course_name || cls.course_id}
+                    </div>
+                    <div className="day-class-sub">
+                      <span>Mã học phần: {cls.course_id}</span>
+                      {cls.semester && <span>· Học kỳ {cls.semester}</span>}
+                    </div>
+                  </div>
+                  <span className="code-chip">{cls.class_id}</span>
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      )}
+    </div>
+  );
+}
+
+/* ── Main TimetablePage ────────────────────────────────────────── */
 export default function TimetablePage() {
   const { isTeacher, isStudent, isAdmin } = useAuth();
   const [classes, setClasses] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
-  const [viewMode, setViewMode] = useState("grid"); // "grid" | "list"
+  const [viewMode, setViewMode] = useState("grid"); // "grid" | "days"
 
-  useEffect(() => {
-    const fetchData = async () => {
-      setLoading(true);
-      setError("");
-      try {
-        let res;
-        if (isTeacher) {
-          res = await classesApi.getTeacherTimetable();
-        } else if (isStudent) {
-          res = await classesApi.getStudentTimetable();
-        } else if (isAdmin) {
-          // Admin xem tất cả lớp
-          res = await classesApi.list(null, null, 1, 100);
-        }
-        setClasses(res?.data || []);
-      } catch {
-        setError("Không thể tải thời khóa biểu");
-      } finally {
-        setLoading(false);
+  const fetchTimetable = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      let res;
+      if (isTeacher) {
+        res = await classesApi.getTeacherTimetable();
+      } else if (isStudent) {
+        res = await classesApi.getStudentTimetable();
+      } else if (isAdmin) {
+        res = await classesApi.list(null, null, 1, 100);
       }
-    };
-    fetchData();
+      setClasses(Array.isArray(res?.data) ? res.data : []);
+    } catch {
+      setError("Không thể tải dữ liệu thời khóa biểu. Vui lòng thử lại sau.");
+    } finally {
+      setLoading(false);
+    }
   }, [isTeacher, isStudent, isAdmin]);
 
+  useEffect(() => {
+    fetchTimetable();
+  }, [fetchTimetable]);
+
+  const toneMap = useMemo(() => buildCourseToneMap(classes), [classes]);
+
   const title = isTeacher
-    ? " Lịch dạy của tôi"
+    ? "Lịch giảng dạy của tôi"
     : isStudent
-    ? " Lịch học của tôi"
-    : " Thời khóa biểu";
+    ? "Lịch học của tôi"
+    : "Thời khóa biểu toàn trường";
 
   const subtitle = isTeacher
-    ? "Lịch giảng dạy theo thứ và tiết"
+    ? "Theo dõi lịch giảng dạy theo thứ, tiết và phòng học"
     : isStudent
-    ? "Lịch học theo thứ và tiết"
-    : "Tổng quan thời khóa biểu";
+    ? "Theo dõi lịch học các lớp học phần đã đăng ký trong kỳ"
+    : "Tổng hợp lịch học của tất cả các lớp học phần trên hệ thống";
 
   return (
     <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title">{title}</h1>
-          <p className="page-subtitle">{subtitle}</p>
-        </div>
-        <div style={{ display: "flex", gap: 8 }}>
-          <button
-            className={`btn ${viewMode === "grid" ? "btn-primary" : "btn-secondary"}`}
-            onClick={() => setViewMode("grid")}
+      <PageHeader
+        title={title}
+        subtitle={subtitle}
+        actions={
+          <div
+            className="segmented-control timetable-view-toggle"
+            role="group"
+            aria-label="Chế độ hiển thị thời khóa biểu"
           >
-            ⊞ Dạng lưới
-          </button>
-          <button
-            className={`btn ${viewMode === "list" ? "btn-primary" : "btn-secondary"}`}
-            onClick={() => setViewMode("list")}
-          >
-            ☰ Danh sách
-          </button>
-        </div>
-      </div>
-
-      {error && <div className="alert alert-error"> {error}</div>}
+            <button
+              type="button"
+              className={`segmented-btn ${viewMode === "grid" ? "is-active" : ""}`}
+              onClick={() => setViewMode("grid")}
+            >
+              <LayoutGrid size={15} aria-hidden="true" />
+              <span>Dạng lưới</span>
+            </button>
+            <button
+              type="button"
+              className={`segmented-btn ${viewMode === "days" ? "is-active" : ""}`}
+              onClick={() => setViewMode("days")}
+            >
+              <List size={15} aria-hidden="true" />
+              <span>Theo ngày</span>
+            </button>
+          </div>
+        }
+      />
 
       {loading ? (
-        <div className="loading-page">
-          <div className="spinner" /> Đang tải thời khóa biểu...
+        <div className="loading-page" role="status" aria-live="polite">
+          <span className="spinner" aria-hidden="true" />
+          <span>Đang tải thời khóa biểu...</span>
+        </div>
+      ) : error ? (
+        <div className="data-table-card">
+          <div className="data-table-error" role="alert">
+            <div className="data-table-error-icon" aria-hidden="true">
+              <AlertCircle size={22} />
+            </div>
+            <h3>Lỗi tải thời khóa biểu</h3>
+            <p>{error}</p>
+            <button type="button" className="btn btn-secondary btn-sm" onClick={fetchTimetable}>
+              <RefreshCw size={14} aria-hidden="true" />
+              <span>Thử lại</span>
+            </button>
+          </div>
         </div>
       ) : (
         <>
-          <ClassLegend classes={classes} />
+          <CourseLegend classes={classes} toneMap={toneMap} />
 
-          {viewMode === "grid" ? (
-            <div className="card" style={{ padding: 0, overflow: "hidden" }}>
-              <TimetableGrid classes={classes} />
-            </div>
-          ) : (
-            /* Chế độ danh sách */
-            <div className="card" style={{ padding: 0 }}>
-              {classes.length === 0 ? (
-                <div className="empty-state">
-                  <div className="empty-state-icon">📅</div>
-                  <h3>Chưa có lớp học nào</h3>
-                </div>
-              ) : (
-                <div className="table-container">
-                  <table className="table">
-                    <thead>
-                      <tr>
-                        <th>Mã lớp</th>
-                        <th>Môn học</th>
-                        <th>Học kỳ</th>
-                        <th style={{ textAlign: "center" }}>Thứ</th>
-                        <th style={{ textAlign: "center" }}>Tiết</th>
-                        <th style={{ textAlign: "center" }}>Giờ học</th>
-                        <th style={{ textAlign: "center" }}>Phòng</th>
-                        <th style={{ textAlign: "center" }}>Sĩ số</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      {classes.map((c) => {
-                        const startTime = c.start_period ? PERIOD_TIMES[c.start_period]?.split("–")[0]?.trim() : null;
-                        const endTime = c.end_period ? PERIOD_TIMES[c.end_period]?.split("–")[1]?.trim() : null;
-                        return (
-                          <tr key={c.class_id}>
-                            <td>
-                              <span className="badge badge-primary">{c.class_id}</span>
-                            </td>
-                            <td>
-                              <div style={{ fontWeight: 500 }}>{c.course_name || c.course_id}</div>
-                              <div style={{ fontSize: 12, color: "var(--text-muted)" }}>{c.course_id}</div>
-                            </td>
-                            <td style={{ color: "var(--text-secondary)" }}>
-                              {c.semester || "—"}
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              {c.day_of_week ? (
-                                <span className="badge badge-info">
-                                  {DAY_LABELS[c.day_of_week]}
-                                </span>
-                              ) : (
-                                <span style={{ color: "var(--text-muted)" }}>—</span>
-                              )}
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              {c.start_period ? (
-                                <span>
-                                  {c.start_period === c.end_period
-                                    ? `Tiết ${c.start_period}`
-                                    : `Tiết ${c.start_period} – ${c.end_period}`}
-                                </span>
-                              ) : (
-                                <span style={{ color: "var(--text-muted)" }}>—</span>
-                              )}
-                            </td>
-                            <td style={{ textAlign: "center", fontSize: 12, color: "var(--text-secondary)" }}>
-                              {startTime && endTime ? `${startTime} – ${endTime}` : "—"}
-                            </td>
-                            <td style={{ textAlign: "center", fontSize: 12 }}>
-                              {c.room
-                                ? <span className="badge" style={{ background: "rgba(16,185,129,0.15)", color: "#6ee7b7", border: "1px solid #10b981" }}>{c.room}</span>
-                                : <span style={{ color: "var(--text-muted)" }}>—</span>}
-                            </td>
-                            <td style={{ textAlign: "center" }}>
-                              {c.capacity ?? "—"}
-                            </td>
-                          </tr>
-                        );
-                      })}
-                    </tbody>
-                  </table>
-                </div>
-              )}
-            </div>
-          )}
+          {/* Desktop: Hiển thị lưới hoặc theo ngày tùy lựa chọn */}
+          <div className="timetable-desktop-grid">
+            {viewMode === "grid" ? (
+              <TimetableGrid classes={classes} toneMap={toneMap} />
+            ) : (
+              <DayScheduleList classes={classes} toneMap={toneMap} />
+            )}
+          </div>
+
+          {/* Mobile (< 768px): Luôn hiển thị danh sách nhóm theo ngày */}
+          <div className="timetable-mobile-days">
+            <DayScheduleList classes={classes} toneMap={toneMap} />
+          </div>
         </>
       )}
     </div>

@@ -1,15 +1,26 @@
 /**
- * Trang Đăng ký học tập
- * - Sinh viên: xem lớp đã đăng ký + đăng ký thêm
- * - Admin: xem tất cả, nhập điểm
- * - Teacher: nhập điểm
+ * Trang Đăng ký học tập (EnrollmentsPage)
+ * - Sinh viên: Xem kết quả & các lớp đã đăng ký, đăng ký lớp học phần mới
+ * - Quản trị viên: Theo dõi toàn bộ danh sách đăng ký học tập
+ * - Giảng viên: Cập nhật điểm thành phần và xếp loại
  */
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
+import {
+  UserCheck,
+  Plus,
+  PenTool,
+  Search,
+  Save,
+  AlertCircle,
+  X,
+} from "lucide-react";
 import { enrollmentsApi, classesApi } from "../../api";
 import { useAuth } from "../../context/AuthContext";
+import { PageHeader, DataTable, Modal, useToast } from "../../components/UI";
 
-// Modal đăng ký lớp mới
+/* ── Modal Đăng ký lớp học phần mới (Sinh viên) ────────────────── */
 function EnrollModal({ onClose, onEnrolled, studentId }) {
+  const toast = useToast();
   const [availableClasses, setAvailableClasses] = useState([]);
   const [selectedClass, setSelectedClass] = useState(null);
   const [error, setError] = useState("");
@@ -17,15 +28,19 @@ function EnrollModal({ onClose, onEnrolled, studentId }) {
   const [fetchingClasses, setFetchingClasses] = useState(true);
 
   useEffect(() => {
-    classesApi.list(null, null, 1, 100)
-      .then((r) => setAvailableClasses(r.data))
-      .catch(() => setError("Không thể tải danh sách lớp"))
+    classesApi
+      .list(null, null, 1, 100)
+      .then((r) => setAvailableClasses(Array.isArray(r.data) ? r.data : []))
+      .catch(() => setError("Không thể tải danh sách lớp học phần mở đăng ký."))
       .finally(() => setFetchingClasses(false));
   }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    if (!selectedClass) { setError("Vui lòng chọn lớp học"); return; }
+    if (!selectedClass) {
+      setError("Vui lòng chọn một lớp học phần để đăng ký.");
+      return;
+    }
     setLoading(true);
     setError("");
     try {
@@ -34,68 +49,118 @@ function EnrollModal({ onClose, onEnrolled, studentId }) {
         course_id: selectedClass.course_id,
         student_id: studentId,
       });
-      onEnrolled(); onClose();
+      toast.success(`Đăng ký thành công lớp ${selectedClass.class_id}.`);
+      onEnrolled();
+      onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || "Đăng ký thất bại");
-    } finally { setLoading(false); }
+      setError(err.response?.data?.detail || "Đăng ký lớp học thất bại.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2 className="modal-title"> Đăng ký lớp học</h2>
-          <button className="modal-close" onClick={onClose}>✕</button>
-        </div>
-        <div className="modal-body">
-          {error && <div className="alert alert-error"> {error}</div>}
-          <form id="enroll-form" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label">Chọn lớp học *</label>
-              {fetchingClasses ? (
-                <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Đang tải danh sách lớp...</div>
-              ) : availableClasses.length === 0 ? (
-                <div style={{ color: "var(--text-muted)", fontSize: 13 }}>Chưa có lớp học nào. Liên hệ admin.</div>
-              ) : (
-                <select className="form-select" required
-                  onChange={(e) => {
-                    const cls = availableClasses.find(
-                      (c) => `${c.course_id}__${c.class_id}` === e.target.value
-                    );
-                    setSelectedClass(cls || null);
-                  }}>
-                  <option value="">-- Chọn lớp --</option>
-                  {availableClasses.map((c) => (
-                    <option key={`${c.course_id}-${c.class_id}`} value={`${c.course_id}__${c.class_id}`}>
-                      {c.class_id} | Môn: {c.course_id}
-                      {c.semester ? ` | HK: ${c.semester}` : ""}
-                      {c.capacity ? ` | Sĩ số: ${c.capacity}` : ""}
-                    </option>
-                  ))}
-                </select>
-              )}
-            </div>
-            {selectedClass && (
-              <div style={{ background: "rgba(99,102,241,0.08)", borderRadius: 8, padding: "10px 14px", fontSize: 13, color: "var(--text-secondary)" }}>
-                 Lớp: <strong>{selectedClass.class_id}</strong> · Môn: <strong>{selectedClass.course_id}</strong>
-                {selectedClass.semester && <> · Học kỳ: <strong>{selectedClass.semester}</strong></>}
-              </div>
-            )}
-          </form>
-        </div>
-        <div className="modal-footer">
-          <button className="btn btn-secondary" onClick={onClose}>Hủy</button>
-          <button className="btn btn-primary" form="enroll-form" type="submit" disabled={loading || fetchingClasses}>
-            {loading ? "Đang đăng ký..." : "Đăng ký"}
+    <Modal
+      open
+      title="Đăng ký lớp học phần"
+      subtitle="Chọn lớp học phần đang mở trong học kỳ để đăng ký tín chỉ"
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Hủy
           </button>
+          <button
+            type="submit"
+            form="enroll-form"
+            className="btn btn-primary"
+            disabled={loading || fetchingClasses || availableClasses.length === 0}
+          >
+            {loading ? "Đang đăng ký..." : "Xác nhận đăng ký"}
+          </button>
+        </>
+      }
+    >
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" />
+          <span>{error}</span>
         </div>
-      </div>
-    </div>
+      )}
+
+      <form id="enroll-form" onSubmit={handleSubmit}>
+        <div className="form-group">
+          <label className="form-label" htmlFor="enroll-class-select">
+            Chọn lớp học phần *
+          </label>
+          {fetchingClasses ? (
+            <div className="context-banner" role="status">
+              <span className="spinner spinner-sm" aria-hidden="true" />
+              <span>Đang tải danh sách lớp học phần...</span>
+            </div>
+          ) : availableClasses.length === 0 ? (
+            <div className="context-banner">
+              Hiện chưa có lớp học phần nào mở đăng ký. Vui lòng liên hệ Phòng Đào tạo.
+            </div>
+          ) : (
+            <select
+              id="enroll-class-select"
+              className="form-select"
+              required
+              onChange={(e) => {
+                const cls = availableClasses.find(
+                  (c) => `${c.course_id}__${c.class_id}` === e.target.value
+                );
+                setSelectedClass(cls || null);
+              }}
+            >
+              <option value="">Chọn lớp học phần</option>
+              {availableClasses.map((c) => (
+                <option
+                  key={`${c.course_id}-${c.class_id}`}
+                  value={`${c.course_id}__${c.class_id}`}
+                >
+                  {c.class_id} — Môn {c.course_id}
+                  {c.semester ? ` · Kỳ ${c.semester}` : ""}
+                  {c.capacity ? ` · Chỉ tiêu ${c.capacity}` : ""}
+                </option>
+              ))}
+            </select>
+          )}
+        </div>
+
+        {selectedClass && (
+          <div className="context-banner">
+            <span>
+              Lớp đã chọn: <strong>{selectedClass.class_id}</strong>
+            </span>
+            <span>·</span>
+            <span>
+              Mã môn: <strong>{selectedClass.course_id}</strong>
+            </span>
+            {selectedClass.semester && (
+              <>
+                <span>·</span>
+                <span>
+                  Học kỳ: <strong>{selectedClass.semester}</strong>
+                </span>
+              </>
+            )}
+          </div>
+        )}
+      </form>
+    </Modal>
   );
 }
 
-// Modal nhập điểm
+/* ── Modal Cập nhật điểm số ────────────────────────────────────── */
 function ScoreModal({ enrollment, onClose, onUpdated }) {
+  const toast = useToast();
   const [form, setForm] = useState({
     midterm_score: enrollment.midterm_score ?? "",
     final_term_score: enrollment.final_term_score ?? "",
@@ -108,173 +173,388 @@ function ScoreModal({ enrollment, onClose, onUpdated }) {
   const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
+    setError("");
     try {
       await enrollmentsApi.updateScore(enrollment.class_id, enrollment.student_id, {
-        midterm_score: form.midterm_score !== "" ? Number(form.midterm_score) : undefined,
-        final_term_score: form.final_term_score !== "" ? Number(form.final_term_score) : undefined,
+        midterm_score:
+          form.midterm_score !== "" ? Number(form.midterm_score) : undefined,
+        final_term_score:
+          form.final_term_score !== "" ? Number(form.final_term_score) : undefined,
         grade: form.grade || undefined,
         status: form.status,
       });
-      onUpdated(); onClose();
+      toast.success(`Đã lưu điểm cho sinh viên ${enrollment.student_id}.`);
+      onUpdated();
+      onClose();
     } catch (err) {
-      setError(err.response?.data?.detail || "Cập nhật thất bại");
-    } finally { setLoading(false); }
+      setError(err.response?.data?.detail || "Cập nhật điểm thất bại.");
+    } finally {
+      setLoading(false);
+    }
   };
 
   return (
-    <div className="modal-overlay" onClick={onClose}>
-      <div className="modal" onClick={(e) => e.stopPropagation()}>
-        <div className="modal-header">
-          <h2 className="modal-title"> Nhập điểm</h2>
-          <button className="modal-close" onClick={onClose}>✕</button>
-        </div>
-        <div className="modal-body">
-          {error && <div className="alert alert-error"> {error}</div>}
-          <p style={{ color: "var(--text-muted)", marginBottom: 16, fontSize: 13 }}>
-            SV: <strong>{enrollment.student_id}</strong> | Lớp: <strong>{enrollment.class_id}</strong>
-          </p>
-          <form id="score-form" onSubmit={handleSubmit}>
-            <div className="form-group">
-              <label className="form-label">Điểm giữa kỳ (0-10)</label>
-              <input className="form-input" type="number" step="0.1" min="0" max="10"
-                value={form.midterm_score} onChange={(e) => setForm({...form, midterm_score: e.target.value})} />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Điểm cuối kỳ (0-10)</label>
-              <input className="form-input" type="number" step="0.1" min="0" max="10"
-                value={form.final_term_score} onChange={(e) => setForm({...form, final_term_score: e.target.value})} />
-            </div>
-            <div className="form-group">
-              <label className="form-label">Xếp loại</label>
-              <select className="form-select" value={form.grade} onChange={(e) => setForm({...form, grade: e.target.value})}>
-                <option value="">Chọn xếp loại</option>
-                {["A", "B", "C", "D", "F"].map((g) => <option key={g} value={g}>{g}</option>)}
-              </select>
-            </div>
-            <div className="form-group">
-              <label className="form-label">Trạng thái</label>
-              <select className="form-select" value={form.status} onChange={(e) => setForm({...form, status: e.target.value})}>
-                <option value="STUDYING">Đang học</option>
-                <option value="PASSED">Đã qua</option>
-                <option value="FAILED">Rớt</option>
-              </select>
-            </div>
-          </form>
-        </div>
-        <div className="modal-footer">
-          <button className="btn btn-secondary" onClick={onClose}>Hủy</button>
-          <button className="btn btn-primary" form="score-form" type="submit" disabled={loading}>
-            {loading ? "Đang lưu..." : "Lưu điểm"}
+    <Modal
+      open
+      title="Nhập điểm học phần"
+      subtitle={`Sinh viên ${enrollment.student_id} · Lớp ${enrollment.class_id}`}
+      size="sm"
+      onClose={onClose}
+      footer={
+        <>
+          <button
+            type="button"
+            className="btn btn-secondary"
+            onClick={onClose}
+            disabled={loading}
+          >
+            Hủy
           </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
-export default function EnrollmentsPage() {
-  const { user, isStudent, isAdmin, isTeacher } = useAuth();
-  const [enrollments, setEnrollments] = useState([]);
-  const [loading, setLoading]         = useState(true);
-  const [showEnroll, setShowEnroll]   = useState(false);
-  const [editEnrollment, setEditEnrollment] = useState(null);
-  const [error, setError] = useState("");
-
-  const loadEnrollments = async () => {
-    setLoading(true);
-    try {
-      const filters = isStudent ? { student_id: user.user_id } : {};
-      const res = await enrollmentsApi.list(filters);
-      setEnrollments(res.data);
-    } catch { setError("Không thể tải danh sách đăng ký"); }
-    finally { setLoading(false); }
-  };
-
-  useEffect(() => { loadEnrollments(); }, []);
-
-  const getStatusBadge = (status) => ({
-    STUDYING: <span className="badge badge-info">Đang học</span>,
-    PASSED:   <span className="badge badge-success">Đã qua</span>,
-    FAILED:   <span className="badge badge-danger">Rớt</span>,
-  }[status] || <span className="badge badge-muted">{status}</span>);
-
-  const getGradeBadge = (grade) => ({
-    A: <span className="badge badge-success">A</span>,
-    B: <span className="badge badge-primary">B</span>,
-    C: <span className="badge badge-warning">C</span>,
-    D: <span className="badge badge-warning">D</span>,
-    F: <span className="badge badge-danger">F</span>,
-  }[grade] || <span style={{ color: "var(--text-muted)" }}>—</span>);
-
-  return (
-    <div>
-      <div className="page-header">
-        <div>
-          <h1 className="page-title"> Đăng ký học tập</h1>
-          <p className="page-subtitle">
-            {isStudent ? `Lớp đã đăng ký: ${enrollments.length}` : `Tổng: ${enrollments.length} enrollment`}
-          </p>
-        </div>
-        {isStudent && (
-          <button className="btn btn-primary" onClick={() => setShowEnroll(true)}>
-             Đăng ký lớp học
+          <button
+            type="submit"
+            form="enrollment-score-form"
+            className="btn btn-primary"
+            disabled={loading}
+          >
+            <Save size={15} aria-hidden="true" />
+            <span>{loading ? "Đang lưu..." : "Lưu điểm"}</span>
           </button>
-        )}
-      </div>
-
-      {error && <div className="alert alert-error"> {error}</div>}
-
-      {loading ? (
-        <div className="loading-page"><div className="spinner" /> Đang tải...</div>
-      ) : enrollments.length === 0 ? (
-        <div className="empty-state">
-          <div className="empty-state-icon"></div>
-          <h3>Chưa có đăng ký nào</h3>
-          {isStudent && <p>Nhấn "Đăng ký lớp học" để bắt đầu</p>}
-        </div>
-      ) : (
-        <div className="card" style={{ padding: 0 }}>
-          <div className="table-container">
-            <table className="table">
-              <thead>
-                <tr>
-                  {!isStudent && <th>Sinh viên</th>}
-                  <th>Mã lớp</th>
-                  <th>Mã môn</th>
-                  <th>Điểm GK</th>
-                  <th>Điểm CK</th>
-                  <th>Xếp loại</th>
-                  <th>Trạng thái</th>
-                  {isTeacher && <th>Hành động</th>}
-                </tr>
-              </thead>
-              <tbody>
-                {enrollments.map((e) => (
-                  <tr key={`${e.class_id}-${e.student_id}`}>
-                    {!isStudent && <td><span className="badge badge-muted">{e.student_id}</span></td>}
-                    <td><span className="badge badge-primary">{e.class_id}</span></td>
-                    <td style={{ color: "var(--text-secondary)" }}>{e.course_id}</td>
-                    <td style={{ fontWeight: 500 }}>{e.midterm_score?.toFixed(1) ?? "—"}</td>
-                    <td style={{ fontWeight: 500 }}>{e.final_term_score?.toFixed(1) ?? "—"}</td>
-                    <td>{getGradeBadge(e.grade)}</td>
-                    <td>{getStatusBadge(e.status)}</td>
-                    {isTeacher && (
-                      <td>
-                        <button className="btn btn-secondary btn-sm"
-                          onClick={() => setEditEnrollment(e)}>
-                           Nhập điểm
-                        </button>
-                      </td>
-                    )}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+        </>
+      }
+    >
+      {error && (
+        <div className="alert alert-error" role="alert">
+          <AlertCircle size={18} aria-hidden="true" />
+          <span>{error}</span>
         </div>
       )}
 
-      {showEnroll && (
+      <form id="enrollment-score-form" onSubmit={handleSubmit}>
+        <div className="form-grid-2">
+          <div className="form-group">
+            <label className="form-label" htmlFor="enroll-midterm">
+              Điểm giữa kỳ (0–10)
+            </label>
+            <input
+              id="enroll-midterm"
+              className="form-input"
+              type="number"
+              step="0.1"
+              min="0"
+              max="10"
+              value={form.midterm_score}
+              onChange={(e) => setForm({ ...form, midterm_score: e.target.value })}
+            />
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="enroll-final">
+              Điểm cuối kỳ (0–10)
+            </label>
+            <input
+              id="enroll-final"
+              className="form-input"
+              type="number"
+              step="0.1"
+              min="0"
+              max="10"
+              value={form.final_term_score}
+              onChange={(e) =>
+                setForm({ ...form, final_term_score: e.target.value })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="form-grid-2">
+          <div className="form-group">
+            <label className="form-label" htmlFor="enroll-grade">
+              Xếp loại chữ
+            </label>
+            <select
+              id="enroll-grade"
+              className="form-select"
+              value={form.grade}
+              onChange={(e) => setForm({ ...form, grade: e.target.value })}
+            >
+              <option value="">Chọn xếp loại</option>
+              {["A", "B", "C", "D", "F"].map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="enroll-status">
+              Trạng thái học phần
+            </label>
+            <select
+              id="enroll-status"
+              className="form-select"
+              value={form.status}
+              onChange={(e) => setForm({ ...form, status: e.target.value })}
+            >
+              <option value="STUDYING">Đang học</option>
+              <option value="PASSED">Đã qua</option>
+              <option value="FAILED">Chưa đạt</option>
+            </select>
+          </div>
+        </div>
+      </form>
+    </Modal>
+  );
+}
+
+/* ── Main EnrollmentsPage ──────────────────────────────────────── */
+export default function EnrollmentsPage() {
+  const { user, isStudent, isTeacher } = useAuth();
+  const [enrollments, setEnrollments] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState("");
+
+  const [search, setSearch] = useState("");
+  const [statusFilter, setStatusFilter] = useState("");
+  const [showEnroll, setShowEnroll] = useState(false);
+  const [editEnrollment, setEditEnrollment] = useState(null);
+
+  const loadEnrollments = useCallback(async () => {
+    setLoading(true);
+    setError("");
+    try {
+      const filters = isStudent && user?.user_id ? { student_id: user.user_id } : {};
+      const res = await enrollmentsApi.list(filters);
+      setEnrollments(Array.isArray(res.data) ? res.data : []);
+    } catch {
+      setError("Không thể tải danh sách đăng ký học tập.");
+    } finally {
+      setLoading(false);
+    }
+  }, [isStudent, user?.user_id]);
+
+  useEffect(() => {
+    loadEnrollments();
+  }, [loadEnrollments]);
+
+  const getStatusBadge = (status) =>
+    ({
+      STUDYING: <span className="badge badge-info">Đang học</span>,
+      PASSED: <span className="badge badge-success">Đã qua</span>,
+      FAILED: <span className="badge badge-danger">Chưa đạt</span>,
+    }[status] || <span className="badge badge-muted">{status || "—"}</span>);
+
+  const getGradeBadge = (grade) =>
+    ({
+      A: <span className="badge badge-success">A</span>,
+      "B+": <span className="badge badge-success">B+</span>,
+      B: <span className="badge badge-primary">B</span>,
+      "C+": <span className="badge badge-primary">C+</span>,
+      C: <span className="badge badge-warning">C</span>,
+      "D+": <span className="badge badge-warning">D+</span>,
+      D: <span className="badge badge-warning">D</span>,
+      F: <span className="badge badge-danger">F</span>,
+    }[grade] || <span className="text-muted">—</span>);
+
+  const filtered = enrollments.filter((e) => {
+    const q = search.trim().toLowerCase();
+    const matchSearch =
+      !q ||
+      e.class_id?.toLowerCase().includes(q) ||
+      e.course_id?.toLowerCase().includes(q) ||
+      e.student_id?.toLowerCase().includes(q);
+    const matchStatus = !statusFilter || e.status === statusFilter;
+    return matchSearch && matchStatus;
+  });
+
+  const columns = [];
+  if (!isStudent) {
+    columns.push({
+      key: "student_id",
+      header: "Mã sinh viên",
+      render: (e) => <span className="badge badge-muted font-mono">{e.student_id}</span>,
+    });
+  }
+
+  columns.push(
+    {
+      key: "class_id",
+      header: "Mã lớp",
+      render: (e) => <span className="badge badge-primary font-mono">{e.class_id}</span>,
+    },
+    {
+      key: "course_id",
+      header: "Mã học phần",
+      render: (e) => <span className="code-chip">{e.course_id}</span>,
+    },
+    {
+      key: "midterm_score",
+      header: "Điểm giữa kỳ",
+      align: "center",
+      render: (e) =>
+        e.midterm_score != null ? (
+          <span className={e.midterm_score >= 5 ? "score-pass" : "score-fail"}>
+            {Number(e.midterm_score).toFixed(1)}
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    {
+      key: "final_term_score",
+      header: "Điểm cuối kỳ",
+      align: "center",
+      render: (e) =>
+        e.final_term_score != null ? (
+          <span className={e.final_term_score >= 5 ? "score-pass" : "score-fail"}>
+            {Number(e.final_term_score).toFixed(1)}
+          </span>
+        ) : (
+          <span className="text-muted">—</span>
+        ),
+    },
+    {
+      key: "grade",
+      header: "Xếp loại",
+      align: "center",
+      render: (e) => getGradeBadge(e.grade),
+    },
+    {
+      key: "status",
+      header: "Trạng thái",
+      align: "center",
+      render: (e) => getStatusBadge(e.status),
+    }
+  );
+
+  if (isTeacher) {
+    columns.push({
+      key: "actions",
+      header: "Thao tác",
+      align: "right",
+      render: (e) => (
+        <button
+          type="button"
+          className="btn btn-secondary btn-sm"
+          onClick={() => setEditEnrollment(e)}
+        >
+          <PenTool size={14} aria-hidden="true" />
+          <span>Nhập điểm</span>
+        </button>
+      ),
+    });
+  }
+
+  return (
+    <div>
+      <PageHeader
+        title="Đăng ký học tập"
+        subtitle={
+          isStudent
+            ? "Quản lý học phần đã đăng ký và tra cứu điểm thành phần"
+            : "Danh sách đăng ký lớp học phần và kết quả đánh giá"
+        }
+        badge={
+          <span className="badge badge-muted">{filtered.length} lượt đăng ký</span>
+        }
+        actions={
+          isStudent && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              onClick={() => setShowEnroll(true)}
+            >
+              <Plus size={16} aria-hidden="true" />
+              <span>Đăng ký lớp học</span>
+            </button>
+          )
+        }
+      />
+
+      <div className="toolbar">
+        <div className="toolbar-group">
+          <div className="toolbar-search">
+            <Search className="search-icon" size={16} aria-hidden="true" />
+            <input
+              type="search"
+              className="form-input"
+              placeholder={
+                isStudent
+                  ? "Tìm theo mã lớp hoặc mã học phần..."
+                  : "Tìm theo mã SV, mã lớp hoặc mã học phần..."
+              }
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              aria-label="Tìm kiếm đăng ký học tập"
+            />
+          </div>
+
+          <select
+            className="form-select toolbar-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value)}
+            aria-label="Lọc theo trạng thái học phần"
+          >
+            <option value="">Tất cả trạng thái</option>
+            <option value="STUDYING">Đang học</option>
+            <option value="PASSED">Đã qua</option>
+            <option value="FAILED">Chưa đạt</option>
+          </select>
+
+          {(search || statusFilter) && (
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => {
+                setSearch("");
+                setStatusFilter("");
+              }}
+            >
+              <X size={14} aria-hidden="true" />
+              <span>Xóa bộ lọc</span>
+            </button>
+          )}
+        </div>
+      </div>
+
+      <DataTable
+        columns={columns}
+        data={filtered}
+        rowKey={(e) => `${e.class_id}-${e.student_id}`}
+        loading={loading}
+        loadingText="Đang tải danh sách đăng ký học tập..."
+        error={error}
+        onRetry={loadEnrollments}
+        emptyIcon={UserCheck}
+        emptyTitle={
+          search || statusFilter
+            ? "Không tìm thấy kết quả phù hợp"
+            : "Chưa có lượt đăng ký học phần nào"
+        }
+        emptyDescription={
+          search || statusFilter
+            ? "Thử thay đổi từ khóa tìm kiếm hoặc trạng thái lọc."
+            : isStudent
+            ? "Nhấn nút Đăng ký lớp học để bắt đầu chọn học phần cho kỳ này."
+            : "Sinh viên chưa thực hiện đăng ký lớp học phần nào."
+        }
+        emptyAction={
+          !search &&
+          !statusFilter &&
+          isStudent && (
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={() => setShowEnroll(true)}
+            >
+              <Plus size={14} aria-hidden="true" />
+              <span>Đăng ký lớp học</span>
+            </button>
+          )
+        }
+      />
+
+      {showEnroll && user?.user_id && (
         <EnrollModal
           studentId={user.user_id}
           onClose={() => setShowEnroll(false)}
