@@ -1,96 +1,67 @@
 """
 Entry point của FastAPI application.
-Đăng ký tất cả routers và cấu hình middleware.
+Đăng ký tất cả routers, health probes và cấu hình middleware.
+
+Lưu ý kiến trúc:
+- KHÔNG chạy Base.metadata.create_all, auto-migrate hay auto-seed trong lifespan.
+- Schema migration được thực thi qua bước riêng: `alembic upgrade head`.
+- Dữ liệu mẫu (nếu cần) được khởi tạo qua CLI độc lập: `python -m app.cli.seed`.
 """
+import logging
 from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-# Cấu hình logging trước tiên
 from app.core.logging import setup_logging
+
 setup_logging()
+logger = logging.getLogger(__name__)
 
-# Config tập trung
-from app.core.config import settings
+from app.core.config import get_settings
 
-# Import tất cả models (để SQLAlchemy nhận diện, tạo bảng đúng thứ tự)
+settings = get_settings()
+
+# Import models để SQLAlchemy mapper khởi tạo đầy đủ relationships
 import app.models  # noqa: F401
-
-# Import database engine và Base
-from app.core.database import engine, Base
-
-# Import seeder
-from app.core.seed import seed_database
-
-# Import tất cả routers
+from app.core.database import engine
+from app.api import health
 from app.api.v1 import (
-    auth,
-    users,
-    students,
-    teachers,
-    curriculum,
-    courses,
-    classes,
-    enrollments,
-    documents,
     assignments,
     attendance,
+    auth,
+    classes,
+    courses,
+    curriculum,
+    documents,
+    enrollments,
     logs,
+    students,
+    teachers,
+    users,
 )
 
 
-def _run_migrations():
-    """
-    Chạy các ALTER TABLE migration thủ công.
-    Dùng IF NOT EXISTS — an toàn để chạy lại nhiều lần khi deploy.
-    """
-    import logging
-    from sqlalchemy import text
-    logger = logging.getLogger(__name__)
-    migrations = [
-        'ALTER TABLE documents ADD COLUMN IF NOT EXISTS "LinkURL" VARCHAR(500);',
-        'ALTER TABLE assignments ADD COLUMN IF NOT EXISTS "LinkURL" VARCHAR(500);',
-        'ALTER TABLE assignment_reports ADD COLUMN IF NOT EXISTS "LinkURL" VARCHAR(500);',
-        'ALTER TABLE classes ADD COLUMN IF NOT EXISTS "DayOfWeek" VARCHAR(5);',
-        'ALTER TABLE classes ADD COLUMN IF NOT EXISTS "StartPeriod" INTEGER;',
-        'ALTER TABLE classes ADD COLUMN IF NOT EXISTS "EndPeriod" INTEGER;',
-        'ALTER TABLE classes ADD COLUMN IF NOT EXISTS "Room" VARCHAR(20);',
-        'ALTER TABLE documents ADD COLUMN IF NOT EXISTS "CourseID" VARCHAR(10);',
-        'ALTER TABLE documents ADD COLUMN IF NOT EXISTS "ClassID" VARCHAR(10);',
-        'ALTER TABLE assignment_reports ADD COLUMN IF NOT EXISTS "Grade" FLOAT;',
-        'ALTER TABLE assignment_reports ADD COLUMN IF NOT EXISTS "Feedback" VARCHAR(500);',
-    ]
-    try:
-        with engine.connect() as conn:
-            for sql in migrations:
-                conn.execute(text(sql))
-            conn.commit()
-        logger.info("✅ Migration hoàn tất.")
-    except Exception as e:
-        logger.warning("⚠️ Migration warning (có thể bỏ qua nếu đã tồn tại): %s", e)
-
-
-# ── Startup / Shutdown lifecycle ────────────────────────────
 @asynccontextmanager
 async def lifespan(app: FastAPI):
-    """Chạy khi app khởi động: tạo bảng DB + migration + seed dữ liệu mặc định."""
-    Base.metadata.create_all(bind=engine)
-    _run_migrations()
-    seed_database()
+    """Lifecycle tối giản, an toàn khi scale nhiều worker/container."""
+    cfg = get_settings()
+    logger.info("Khởi động %s v%s (APP_ENV=%s)", cfg.APP_TITLE, cfg.APP_VERSION, cfg.APP_ENV)
     yield
+    engine.dispose()
+    logger.info("Đã đóng kết nối database pool và tắt ứng dụng.")
 
 
-# ── Khởi tạo ứng dụng FastAPI ────────────────────────────────
 app = FastAPI(
     title=settings.APP_TITLE,
     description="""
     API cho hệ thống quản lý đào tạo với các module:
     - Quản lý người dùng (Admin, Giáo viên, Sinh viên)
     - Quản lý chương trình đào tạo & môn học
-    - Quản lý lớp học
-    - Đăng ký học tập
+    - Quản lý lớp học & thời khóa biểu
+    - Đăng ký học tập & chấm điểm
     - Quản lý tài nguyên (tài liệu, bài tập)
-    - Quản lý hệ thống (logs)
+    - Quản lý hệ thống (logs & health probes)
     """,
     version=settings.APP_VERSION,
     docs_url="/docs",
@@ -108,28 +79,24 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-# ── Đăng ký tất cả routers với prefix /api/v1 ────────────────
+# ── Health & Readiness Probes (/healthz, /readyz, /health) ────
+app.include_router(health.router)
+
+# ── Đăng ký tất cả routers nghiệp vụ với prefix /api/v1 ───────
 API_PREFIX = "/api/v1"
 
-app.include_router(auth.router,        prefix=API_PREFIX)
-app.include_router(users.router,       prefix=API_PREFIX)
-app.include_router(students.router,    prefix=API_PREFIX)
-app.include_router(teachers.router,    prefix=API_PREFIX)
-app.include_router(curriculum.router,  prefix=API_PREFIX)
-app.include_router(courses.router,     prefix=API_PREFIX)
-app.include_router(classes.router,     prefix=API_PREFIX)
+app.include_router(auth.router, prefix=API_PREFIX)
+app.include_router(users.router, prefix=API_PREFIX)
+app.include_router(students.router, prefix=API_PREFIX)
+app.include_router(teachers.router, prefix=API_PREFIX)
+app.include_router(curriculum.router, prefix=API_PREFIX)
+app.include_router(courses.router, prefix=API_PREFIX)
+app.include_router(classes.router, prefix=API_PREFIX)
 app.include_router(enrollments.router, prefix=API_PREFIX)
-app.include_router(documents.router,   prefix=API_PREFIX)
+app.include_router(documents.router, prefix=API_PREFIX)
 app.include_router(assignments.router, prefix=API_PREFIX)
-app.include_router(attendance.router,  prefix=API_PREFIX)
-app.include_router(logs.router,        prefix=API_PREFIX)
-
-
-# ── Health Check ─────────────────────────────────────────────
-@app.get("/health", tags=["Health"])
-def health_check():
-    """Kiểm tra server đang chạy."""
-    return {"status": "ok", "message": "EMS Backend đang chạy bình thường!"}
+app.include_router(attendance.router, prefix=API_PREFIX)
+app.include_router(logs.router, prefix=API_PREFIX)
 
 
 @app.get("/", tags=["Health"])
@@ -137,6 +104,8 @@ def root():
     """Root endpoint."""
     return {
         "message": "Hệ Thống Quản Lý Đào Tạo API",
-        "docs":    "/docs",
-        "redoc":   "/redoc",
+        "docs": "/docs",
+        "redoc": "/redoc",
+        "healthz": "/healthz",
+        "readyz": "/readyz",
     }
