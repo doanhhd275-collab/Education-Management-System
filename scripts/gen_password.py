@@ -1,17 +1,25 @@
 #!/usr/bin/env python3
 """
-Script tạo bcrypt hash cho mật khẩu.
-Chạy: python3 scripts/gen_password.py
-Dùng để cập nhật seed data trong init.sql
+Script tạo bcrypt hash cho mật khẩu (đọc từ tham số CLI hoặc nhập ẩn từ bàn phím).
+Chạy: python scripts/gen_password.py
 """
-from passlib.context import CryptContext
+import getpass
+import sys
 
-pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
+import bcrypt
 
-passwords = ["Admin@123"]
-for p in passwords:
-    hashed = pwd_context.hash(p)
-    print(f"Plain: {p}")
-    print(f"Hash:  {hashed}")
-    print(f"Verify: {pwd_context.verify(p, hashed)}")
-    print()
+
+def main() -> None:
+    plain = sys.argv[1] if len(sys.argv) > 1 else getpass.getpass("Nhập mật khẩu cần băm bcrypt: ")
+    if not plain:
+        print("Mật khẩu không được để trống.", file=sys.stderr)
+        sys.exit(1)
+
+    hashed = bcrypt.hashpw(plain.encode("utf-8"), bcrypt.gensalt()).decode("utf-8")
+    verified = bcrypt.checkpw(plain.encode("utf-8"), hashed.encode("utf-8"))
+    print(f"Bcrypt Hash: {hashed}")
+    print(f"Verified   : {verified}")
+
+
+if __name__ == "__main__":
+    main()

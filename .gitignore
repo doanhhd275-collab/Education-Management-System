@@ -31,12 +31,14 @@ MANIFEST
 # ── Environment / Secrets (KHÔNG BAO GIỜ commit) ──
 .env
 .env.*
-!.env.example          # chỉ commit file mẫu
+# chỉ commit các file .env.example mẫu
+!.env.example
 backend/.env
 backend/.env.*
 !backend/.env.example
 frontend/.env.local
 frontend/.env.*.local
+!frontend/.env.example
 
 # ── Node.js / Frontend ────────────────────────────
 node_modules/

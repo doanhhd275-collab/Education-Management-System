@@ -237,7 +237,9 @@ export default function LoginPage() {
                     className="login-dev-item"
                     onClick={() => {
                       setEmail(acc.email);
-                      setPassword("Admin@123");
+                      if (import.meta.env.VITE_DEV_DEMO_PASSWORD) {
+                        setPassword(import.meta.env.VITE_DEV_DEMO_PASSWORD);
+                      }
                       setError("");
                     }}
                   >
@@ -248,7 +250,7 @@ export default function LoginPage() {
               </div>
 
               <div className="login-dev-pw">
-                Mật khẩu mặc định: <code>Admin@123</code>
+                Mật khẩu lấy từ biến <code>SEED_DEFAULT_PASSWORD</code> (hoặc <code>VITE_DEV_DEMO_PASSWORD</code>)
               </div>
             </div>
           )}
